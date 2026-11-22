@@ -1,0 +1,37 @@
+# Dryad Multistate Maize Yield Trials - dataset configuration
+dataset:
+  name: dryad_multistate_maize_2022
+  doi: 10.5061/dryad.905qftttm
+  archive_name: DataPublication_final.zip
+  archive_sha256: null        # fill in after download (M1)
+  download_date: null         # YYYY-MM-DD
+  version: null
+
+paths:
+  raw_dir: data/raw/dryad_maize
+  interim_dir: data/interim
+  processed_dir: data/processed
+  splits_dir: data/splits
+
+files:                        # verify actual paths inside the archive (M1)
+  ground_truth_csv: HYBRID_HIPS_V3.5_ALLPLOTS.csv
+  date_of_collection_xlsx: DateofCollection.xlsx
+  documentation_notebook: Documentation.ipynb
+
+target:
+  column: yieldPerAcre        # preserve source column and unit
+  converted_unit: null        # e.g. t/ha - only after verifying the conversion
+
+modalities:
+  uav:
+    format: png
+    channels: [R, G, B]
+  pleiades:                   # Pleiades Neo, NOT Sentinel-2
+    format: tif
+    bands: [NIR, RedEdge, Red, Green, Blue, DeepBlue]   # VERIFY band order (M3)
+
+# Do NOT hard-code locations; populate from the audited archive (M1).
+locations: []
+
+rights:
+  satellite_notice: "Satellite/FieldLevelImages (c) Airbus DS (2022). Do not redistribute."

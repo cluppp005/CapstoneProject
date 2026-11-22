@@ -1,0 +1,23 @@
+# Evaluation protocol (see docs/evaluation_protocol.md)
+split:
+  primary: leave_one_location_out   # LOLO
+  secondary: genotype_group_kfold
+  diagnostic: random_plot_split     # never reported as spatial generalization
+  group_keys:
+    plot: plot_id
+    location: location_id
+    genotype: hybrid_id
+  n_folds: 5
+  random_seed: 42
+
+comparison:
+  common_test_set: true             # complete-case subset for the primary ablation
+  modality_sets:
+    - [uav]
+    - [pleiades]
+    - [uav, pleiades]
+
+models: [naive_mean, ridge, random_forest, xgboost]
+
+metrics: [mae, rmse, r2, pearson_r]
+report_per_location: true

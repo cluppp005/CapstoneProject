@@ -1,0 +1,54 @@
+[project]
+name = "agrifusion"
+version = "0.1.0"
+description = "Multimodal UAV and Pleiades Neo satellite data fusion for maize plot yield prediction."
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+authors = [
+    { name = "Mathias Drews" },
+    { name = "Juan Benegas" },
+]
+dependencies = [
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "openpyxl",
+    "pyyaml",
+    "geopandas",
+    "shapely",
+    "pyproj",
+    "rasterio",
+    "rioxarray",
+    "xarray",
+    "scikit-learn",
+    "xgboost",
+    "matplotlib",
+    "streamlit",
+]
+
+[project.optional-dependencies]
+# Semester 2: frozen pretrained CNN/ViT embeddings
+vision = ["torch", "torchvision", "timm"]
+tracking = ["mlflow"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agrifusion"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "scripts", "app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

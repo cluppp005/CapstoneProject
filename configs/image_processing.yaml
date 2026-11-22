@@ -1,0 +1,18 @@
+# Image QC and feature extraction settings (M3)
+masks:
+  treat_zero_as_padding: true
+  min_valid_pixel_fraction: 0.5
+
+uav_features:
+  rgb_stats: [mean, std, p10, p50, p90]
+  vegetation_indices: [ExG, VARI]   # only if justified
+  texture: true
+
+pleiades_features:
+  band_stats: [mean, std, p10, p50, p90]
+  indices: [NDVI, NDRE]             # only after band order/scale verified; no NDMI (no SWIR)
+
+qc:
+  examples_per_location: 5
+  dev_sample_size: 50               # 20-50 plots across locations
+  random_seed: 42

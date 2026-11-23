@@ -11,7 +11,9 @@ import argparse
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--config", default="configs/dataset_maize_dryad.yaml", help="Path to YAML config.")
+    parser.add_argument(
+        "--config", default="configs/dataset_maize_dryad.yaml", help="Path to YAML config."
+    )
     return parser.parse_args()
 
 

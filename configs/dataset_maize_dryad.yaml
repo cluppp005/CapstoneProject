@@ -3,8 +3,9 @@ dataset:
   name: dryad_multistate_maize_2022
   doi: 10.5061/dryad.905qftttm
   archive_name: DataPublication_final.zip
-  archive_sha256: null        # fill in after download (M1)
-  download_date: null         # YYYY-MM-DD
+  archive_sha256: d7028713ac59c9cf20347c5b9afcb9306d15a6a37283dd2a0d24c6806b008683
+  archive_size_bytes: 3197721865
+  download_date: 2026-11-23
   version: null
 
 paths:

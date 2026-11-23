@@ -14,14 +14,25 @@ paths:
   processed_dir: data/processed
   splits_dir: data/splits
 
-files:                        # verify actual paths inside the archive (M1)
-  ground_truth_csv: HYBRID_HIPS_V3.5_ALLPLOTS.csv
-  date_of_collection_xlsx: DateofCollection.xlsx
-  documentation_notebook: Documentation.ipynb
+files:                        # verified inside the archive (M1)
+  ground_truth_csv: HYBRID_HIPS_V3.5_ALLPLOTS.csv          # GroundTruth/
+  date_of_collection_xlsx: DateofCollection.xlsx           # GroundTruth/, use Sheet1 only
+  documentation_notebook: Documentation.ipynb              # Documentation/
 
 target:
   column: yieldPerAcre        # preserve source column and unit
+  source_unit: bu/acre        # bushels/acre at 15.5% moisture (README)
   converted_unit: null        # e.g. t/ha - only after verifying the conversion
+  plausible_range: [0, 350]   # bu/acre; values outside are flagged, not dropped
+
+# Normalization rules found during the M1 audit (applied to copies, source kept).
+normalization:
+  # Experiment labels: lower-cased, then these typo aliases applied.
+  experiment_aliases:
+    hyrbrids: hybrids         # MOValley ground truth; image files say "Hybrids"
+  # Location names in DateofCollection.xlsx -> image-folder / ground-truth names.
+  location_aliases:
+    Missouri Valley: MOValley
 
 modalities:
   uav:

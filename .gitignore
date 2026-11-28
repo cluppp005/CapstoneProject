@@ -24,6 +24,8 @@ mlruns/
 
 # --- Local planning documents ---
 AgriFusion_Technical_Project_Plan_v2_Demo_Focused.docx
+*.docx
+*.pdf
 
 # --- Secrets ---
 .env

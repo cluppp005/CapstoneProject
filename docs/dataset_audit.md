@@ -80,12 +80,27 @@ if they disagree with this page, the script output wins.
 - `Missouri Valley` maps to `MOValley` in the dates workbook.
 - Source columns are kept unchanged; normalized values go in new columns.
 
+## Resolved with the paper (Shrestha et al., 2025)
+Source: Shrestha et al. (2025), *Plants, People, Planet* 7:1011–1026,
+https://doi.org/10.1002/ppp3.10613.
+
+- **Lincoln's low yield is real.** The paper reports "intense weed pressure and drought" at Lincoln
+  (mean 41, range 2–145 bu/acre). Keep the data unchanged; expect Lincoln to be the hardest held-out site.
+- **Ames' two planting dates = two fields.** The 75 lb N plots were in a nearby field. Confirmed in the
+  data: experiment 4233 (75 lb N) was planted 2022-05-23; 4231 (250 lb N) and 4232 (150 lb N) on 2022-05-22.
+- **Site management (paper Table 1):** Scottsbluff irrigated (16.9 in); all other sites rain-fed.
+  Nitrogen 75/150/225 lb/acre, except Ames (75/150/250) and MOValley (175 only).
+- **Plots with solar panels were removed** from the paper's analysis. This probably explains why the
+  paper's image counts (14,214 satellite, 7,107 UAV) are lower than the archive's (14,562 and 7,281).
+- **UAV quality warning:** Scottsbluff and Ames UAV mosaics have colour-balance artifacts from changing
+  light during flights. The repeatability of Scottsbluff image features was as low as 0.
+- **Plot segmentation:** plot grids were drawn on the first registered UAV image and reused for every
+  satellite time point at that site, so UAV and satellite crops share the same plot boundaries.
+
 ## Open issues
-1. **Lincoln yield is very low** (mean 41 vs 130–165 bu/acre elsewhere). Check the paper for a
-   stress event (drought/hail) before modelling; it will dominate leave-one-location-out results.
-2. **Ames' 136 unlabelled images**: confirm they are border/filler plots and not a join problem
-   (M2 image manifest).
-3. **Ames' two planting dates** (05-22 and 05-23): record which experiments/fields each belongs to.
-4. **`irrigationProvided`, `plotLength` and nitrogen fields** are management covariates; decide in M4
-   whether they are legitimate inputs (known at planting) or should be excluded for transfer.
-5. **Airbus rights**: `Satellite/FieldLevelImages` is © Airbus DS (2022); see `data_license_notes.md`.
+1. **Ames' 136 unlabelled images**: confirm they are border/filler plots and not a join problem
+   (M2 image manifest). The paper lists 672 Ames plots, 652 of them experimental.
+2. **`irrigationProvided`, `plotLength` and nitrogen fields** are management covariates; decide in M4
+   whether to use them. Irrigation and plot length are nearly constant within a site, so in a
+   leave-one-location-out split they mostly encode site identity.
+3. **Airbus rights**: `Satellite/FieldLevelImages` is © Airbus DS (2022); see `data_license_notes.md`.

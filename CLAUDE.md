@@ -1,0 +1,100 @@
+# AgriFusion
+
+NTUST capstone (two students). Predict final grain yield (`yieldPerAcre`) of individual hybrid-maize
+research plots from paired plot-level **UAV RGB** and **Pléiades Neo** satellite images
+(Dryad DOI `10.5061/dryad.905qftttm`). The bundled satellite modality is Pléiades Neo, **not** Sentinel-2.
+
+Semester 1 goal: an offline Streamlit demo. Select a held-out plot, view its paired images, get a real
+model prediction, and compare UAV-only vs satellite-only vs fused models on the same leave-one-location-out
+test plots. Advanced models, weather and Sentinel-2 are Semester 2.
+
+## Status
+- M0 (repo setup) and M1 (dataset audit) are done. **Next: M2, the plot-to-image manifest.**
+- Human handoff (goals, decisions, open questions, next steps):
+  https://claude.ai/artifact/GusrL4RovtpZpn4dvM5Lcv
+- Milestones M0–M7 are gates, not weeks: do not start models or UI before the data path for the
+  current milestone works and is tested.
+
+## Read first
+- `docs/dataset_audit.md`: every verified fact about the data, plus open issues. Source of truth.
+- `docs/decisions.md`: decision log; append to it when a decision is made.
+- `docs/evaluation_protocol.md`: split and leakage rules.
+- `configs/dataset_maize_dryad.yaml`: archive checksum, file names, target unit, name-normalization rules.
+- The full project plan (`AgriFusion_Technical_Project_Plan_v2_Demo_Focused.docx`) is gitignored and may
+  not exist in your clone; ask the user if you need it.
+
+## Commands
+```bash
+uv sync                                          # install from uv.lock
+uv run pytest                                    # expect 19 passed, 5 skipped after M1
+uv run ruff check . && uv run ruff format .      # lint + format (line length 100)
+uv run python scripts/inspect_archive.py         # M1: archive inventory
+uv run python scripts/audit_ground_truth.py      # M1: labels, dates, coverage
+```
+On Windows, `uv` may be missing from the Bash tool's PATH; use `~/.local/bin/uv.exe` there.
+Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `uv.lock`.
+
+## Local data
+- The Dryad zip (`DataPublication_final.zip`, 3.2 GB) lives **outside the repo**. Its path is
+  `AGRIFUSION_ARCHIVE` in `.env` (gitignored, per machine). Copy `.env.example` to create it; never
+  put real paths in `.env.example`.
+- Scripts read members **directly from the zip**; do not extract the whole archive unless a milestone
+  requires it. Extracted or derived data goes under `data/` (gitignored); results under `outputs/`.
+- Path resolution in scripts: `--archive` flag → `AGRIFUSION_ARCHIVE` (via `agrifusion.settings.env_path`)
+  → config `paths.raw_dir`.
+
+## Code map
+| Path | What it holds |
+|---|---|
+| `src/agrifusion/settings.py` | Dependency-free `.env` loader: `load_env()`, `env_path(key)` |
+| `src/agrifusion/data/archive.py` | Zip listing, plot-image path parsing (`parse_member`, `list_archive`), `sha256_of` |
+| `src/agrifusion/data/ground_truth.py` | `PLOT_KEY`, `load_ground_truth`, `normalize_experiment`, `load_collection_dates`, `add_days_after_planting` |
+| `src/agrifusion/{imagery,features,models,evaluation,app}/` | Empty subpackages for M3–M6 |
+| `scripts/` | Thin CLI entry points, one per pipeline step; unimplemented ones raise `NotImplementedError` |
+| `app/streamlit_app.py` | Demo placeholder (M6) |
+| `tests/` | `test_archive.py`, `test_ground_truth.py`, smoke test; 5 skipped placeholders for M2–M4 |
+
+## Conventions
+- Logic goes in `src/agrifusion/` with unit tests; scripts only parse args, load config, call functions
+  and write outputs. Notebooks are for exploration only.
+- Scripts take `--config` and `--out-dir` (as `inspect_archive.py` and `audit_ground_truth.py` do;
+  the stubs only have `--config` so far) and write CSV/JSON/Parquet to `outputs/` or `data/`.
+- Keep source columns unchanged; put normalized values in new columns (e.g. `experiment_norm`).
+- Data fixes (typos, aliases, plausible ranges) live in the YAML config, not hard-coded.
+- Never hard-code counts or location lists; derive them from the archive.
+- Docs report numbers produced by scripts; if a doc and script output disagree, the script wins.
+
+## Data facts that affect code
+- **Plot key = `location + experiment_norm + range + row`.** `range + row` alone is not unique;
+  the CSV `index` column is not an ID.
+- Image filenames: `<Location>-TP<n>-<experiment>_<range>_<row>.<png|tif>` under
+  `<UAV|Satellite>/<Location>/TP<n>/`. `Satellite/FieldLevelImages` are not plot images.
+- 5 usable locations: Ames, Crawfordsville, Lincoln, MOValley, Scottsbluff. North Platte is only in
+  `DateofCollection.xlsx`.
+- Normalize experiments to lower case and map `Hyrbrids` → `hybrids`; map `Missouri Valley` →
+  `MOValley` in the dates workbook. Use only `Sheet1` of `DateofCollection.xlsx`.
+- UAV has TP1–3, Pléiades TP1–6. TP numbers are **not** comparable across sites or modalities
+  (same-numbered TPs up to 30 days apart): always use actual dates / days after planting.
+- Target `yieldPerAcre` is bu/acre at 15.5% moisture. Lincoln's mean yield (41) is far below the other
+  sites (130–165) because of weed pressure and drought (per the paper); keep it, never drop or rescale it.
+- Metrics: the source paper's "R²" is squared Pearson r. Report it next to scikit-learn's R² and
+  label which is which (see `docs/evaluation_protocol.md` for the paper's baseline numbers).
+- Images contain zero padding outside the plot polygon; treat it as missing, not as signal (M3).
+
+## Scientific rules (never break)
+- All records of a plot stay in one split. Leave-one-location-out is the primary evaluation;
+  random splits are diagnostic only and never called generalization.
+- Fit scalers, imputation, feature selection and hyperparameters on training data only.
+- No yield, harvest-derived or post-cut-off inputs; flowering-time fields count as future data for
+  early prediction.
+- Compare modalities on the identical test plots.
+
+## Never commit
+The zip, anything under `data/` or `outputs/` (except `.gitkeep` and model-card `.md`), `.env`,
+model checkpoints, or Airbus satellite imagery (© Airbus DS 2022: do not redistribute raw or derived
+satellite images).
+
+## Git
+- From M2 on: one branch and pull request per task, reviewed by the other student.
+- Run `uv run pytest` and `uv run ruff check .` before every commit.
+- Commit messages start with the milestone, e.g. `M2: Add image manifest builder`.

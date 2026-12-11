@@ -2,6 +2,9 @@
 
 | Date | Decision | Rationale | Owner |
 |---|---|---|---|
+| 2026-12-11 | Pléiades band order = Red, Green, Blue, NIR, RedEdge, DeepBlue | Read from the GeoTIFF band descriptions of all 14,562 plot TIFs (M2); the earlier config guess (NIR first) was wrong | Team |
+| 2026-12-11 | `plot_id` = `location-experiment_norm-range-row` (e.g. `Ames-4231-10-2`) | Readable, deterministic, built from the verified plot key | Team |
+| 2026-12-11 | Ames and Scottsbluff unlabelled images stay in the manifest, flagged `has_label_row = False` | They are border/filler plots; keeping them documents the gap and they are dropped by `model_ready` | Team |
 | 2026-11-28 | Keep Lincoln plots unchanged | Paper confirms its low yield came from weed pressure and drought, not a data error | Team |
 | 2026-11-28 | Report squared Pearson r next to R² | The paper's "R²" is the squared Pearson correlation; we need it to compare against their numbers | Team |
 | 2026-11-28 | Contribution = joint UAV + satellite model, trained on several sites, tested on an unseen site | The paper models each image type separately and transfers from one site to one other; it never combines modalities | Team |

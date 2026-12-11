@@ -9,7 +9,8 @@ model prediction, and compare UAV-only vs satellite-only vs fused models on the 
 test plots. Advanced models, weather and Sentinel-2 are Semester 2.
 
 ## Status
-- M0 (repo setup) and M1 (dataset audit) are done. **Next: M2, the plot-to-image manifest.**
+- M0 (repo setup) and M1 (dataset audit) are done. M2 (plot-to-image manifest) is on branch
+  `m2-image-manifest`; `preview_plot_pairs.py` (visual QC) is still to do.
 - Human handoff (goals, decisions, open questions, next steps):
   https://claude.ai/artifact/GusrL4RovtpZpn4dvM5Lcv
 - Milestones M0–M7 are gates, not weeks: do not start models or UI before the data path for the
@@ -26,10 +27,11 @@ test plots. Advanced models, weather and Sentinel-2 are Semester 2.
 ## Commands
 ```bash
 uv sync                                          # install from uv.lock
-uv run pytest                                    # expect 19 passed, 5 skipped after M1
+uv run pytest                                    # expect 31 passed, 4 skipped after M2
 uv run ruff check . && uv run ruff format .      # lint + format (line length 100)
 uv run python scripts/inspect_archive.py         # M1: archive inventory
 uv run python scripts/audit_ground_truth.py      # M1: labels, dates, coverage
+uv run python scripts/build_image_manifest.py    # M2: manifest + plots table (~2 min)
 ```
 On Windows, `uv` may be missing from the Bash tool's PATH; use `~/.local/bin/uv.exe` there.
 Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `uv.lock`.
@@ -49,10 +51,11 @@ Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `u
 | `src/agrifusion/settings.py` | Dependency-free `.env` loader: `load_env()`, `env_path(key)` |
 | `src/agrifusion/data/archive.py` | Zip listing, plot-image path parsing (`parse_member`, `list_archive`), `sha256_of` |
 | `src/agrifusion/data/ground_truth.py` | `PLOT_KEY`, `load_ground_truth`, `normalize_experiment`, `load_collection_dates`, `add_days_after_planting` |
+| `src/agrifusion/data/manifest.py` | `make_plot_id`, `image_table`, `attach_dates`, `read_image_header`, `plots_table`, `missing_image_report` |
 | `src/agrifusion/{imagery,features,models,evaluation,app}/` | Empty subpackages for M3–M6 |
 | `scripts/` | Thin CLI entry points, one per pipeline step; unimplemented ones raise `NotImplementedError` |
 | `app/streamlit_app.py` | Demo placeholder (M6) |
-| `tests/` | `test_archive.py`, `test_ground_truth.py`, smoke test; 5 skipped placeholders for M2–M4 |
+| `tests/` | `test_archive.py`, `test_ground_truth.py`, `test_ids_and_dates.py` (M2), smoke test; 4 skipped placeholders for M3–M4 |
 
 ## Conventions
 - Logic goes in `src/agrifusion/` with unit tests; scripts only parse args, load config, call functions
@@ -65,7 +68,7 @@ Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `u
 - Docs report numbers produced by scripts; if a doc and script output disagree, the script wins.
 
 ## Data facts that affect code
-- **Plot key = `location + experiment_norm + range + row`.** `range + row` alone is not unique;
+- **Plot key = `location + experiment_norm + range + row`**, as `plot_id` `Ames-4231-10-2`. `range + row` alone is not unique;
   the CSV `index` column is not an ID.
 - Image filenames: `<Location>-TP<n>-<experiment>_<range>_<row>.<png|tif>` under
   `<UAV|Satellite>/<Location>/TP<n>/`. `Satellite/FieldLevelImages` are not plot images.
@@ -80,6 +83,9 @@ Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `u
 - Metrics: the source paper's "R²" is squared Pearson r. Report it next to scikit-learn's R² and
   label which is which (see `docs/evaluation_protocol.md` for the paper's baseline numbers).
 - Images contain zero padding outside the plot polygon; treat it as missing, not as signal (M3).
+- Pléiades band order is **Red, Green, Blue, NIR, RedEdge, DeepBlue** (GeoTIFF descriptions), uint16,
+  nodata 0. UAV PNGs are a mix of RGB and RGBA; handle both.
+- Use `model_ready` from `plots.parquet` / the manifest to select modelling plots (2,131).
 
 ## Scientific rules (never break)
 - All records of a plot stay in one split. Leave-one-location-out is the primary evaluation;

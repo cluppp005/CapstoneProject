@@ -65,5 +65,5 @@ tests/          pytest suite (IDs/dates, masks, indices, splits, leakage)
 ```
 
 ## Current status
-Milestone **M0**: repository skeleton. See [docs/decisions.md](docs/decisions.md) for the
+Milestones **M0–M1** done; **M2** (plot-to-image manifest) in review. See [docs/decisions.md](docs/decisions.md) for the
 decision log.

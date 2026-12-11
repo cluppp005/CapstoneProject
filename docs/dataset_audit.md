@@ -1,7 +1,7 @@
 # Dataset Audit
 
-_Milestone M1._ The figures below are copied from the output of `scripts/inspect_archive.py` and
-`scripts/audit_ground_truth.py` (written to `outputs/metrics/`). Re-run the scripts to regenerate them;
+_Milestones M1–M2._ The figures below are copied from the output of `scripts/inspect_archive.py`,
+`scripts/audit_ground_truth.py` and `scripts/build_image_manifest.py` (written to `outputs/metrics/`). Re-run the scripts to regenerate them;
 if they disagree with this page, the script output wins.
 
 ## Archive
@@ -66,6 +66,33 @@ if they disagree with this page, the script output wins.
   be used to pair modalities.
 - Satellite TP4–TP6 have no UAV counterpart; they are late-season and need care in early-prediction cut-offs.
 
+## Plot-to-image manifest (M2)
+Produced by `scripts/build_image_manifest.py`: `data/interim/manifests/image_manifest.parquet`
+(one row per plot image), `plots.parquet` (one row per keyed label row with coverage flags),
+`outputs/metrics/missing_image_report.csv` and `image_manifest_summary.json`.
+
+- **21,843 plot images** (7,281 UAV, 14,562 Pléiades) on **2,427 plot IDs**; 2,275 label rows have a
+  complete key. Every image resolves to an acquisition date from `Sheet1`; DAP uses each plot's own
+  planting date (Ames 4233 was planted a day later than 4231/4232).
+- **2,131 model-ready plots** (yield + all 3 UAV + all 6 Pléiades time points): Ames 487,
+  Crawfordsville 488, Lincoln 504, MOValley 163, Scottsbluff 489. Same as M1.
+- **No label row is missing an image.** DAP range: UAV 50–103, Pléiades 46–151.
+- **Pléiades headers:** all 6-band `uint16`, nodata 0, 0.3 m pixels, 11–22 × 11–27 px. CRS is
+  UTM 13N/14N/15N depending on site. Band order from the embedded descriptions is
+  **Red, Green, Blue, NIR, RedEdge, DeepBlue** in every file (two description variants differ only
+  in rounded wavelengths). The config previously guessed NIR first; corrected.
+- **UAV headers:** `uint8`, 251–728 × 318–882 px, no georeference. 5,685 files are RGBA and
+  1,596 are RGB. In spot checks the alpha channel was 0 exactly where RGB was zero padding;
+  M3 must handle both modes.
+
+### Images without a label row (152 plots × 9 images = 1,368)
+- **Ames, 136 plots: border plots.** 124 are experiment 4233 and form a complete frame around its
+  labelled block (ranges 1–2 and 25, plus rows 1–2 and 11–12 of ranges 3–24; labelled plots are
+  ranges 3–24, rows 3–10). The other 12 are range 1 of 4231 (rows 2–7) and 4232 (rows 17–22).
+- **Scottsbluff, 16 plots: label rows with swapped range/row.** The 16 ground-truth rows with a
+  blank experiment have `range` and `row` swapped compared with the filenames (row `(7, 23)` ↔
+  image `n75_23_7`). They have no genotype or yield, so modelling is unaffected; no fix applied.
+
 ## Location reconciliation (6 in abstract vs 5 in plot-level imagery)
 - Six locations in the study: Scottsbluff, North Platte, Lincoln, Missouri Valley, Ames, Crawfordsville.
 - North Platte appears **only** in `DateofCollection.xlsx`: it has no images and no ground-truth rows.
@@ -98,9 +125,9 @@ https://doi.org/10.1002/ppp3.10613.
   satellite time point at that site, so UAV and satellite crops share the same plot boundaries.
 
 ## Open issues
-1. **Ames' 136 unlabelled images**: confirm they are border/filler plots and not a join problem
-   (M2 image manifest). The paper lists 672 Ames plots, 652 of them experimental.
-2. **`irrigationProvided`, `plotLength` and nitrogen fields** are management covariates; decide in M4
+_Resolved in M2: Ames' 136 unlabelled images are border plots (see the manifest section)._
+
+1. **`irrigationProvided`, `plotLength` and nitrogen fields** are management covariates; decide in M4
    whether to use them. Irrigation and plot length are nearly constant within a site, so in a
    leave-one-location-out split they mostly encode site identity.
-3. **Airbus rights**: `Satellite/FieldLevelImages` is © Airbus DS (2022); see `data_license_notes.md`.
+2. **Airbus rights**: `Satellite/FieldLevelImages` is © Airbus DS (2022); see `data_license_notes.md`.

@@ -2,6 +2,7 @@
 
 | Date | Decision | Rationale | Owner |
 |---|---|---|---|
+| 2026-12-11 | M2 gate passed; modelling set = 2,131 `model_ready` plots | Manifest covers all 21,843 plot images with dates; every labelled plot has all 3 UAV and 6 Pléiades images; visual QC and band check passed (PR #1) | Team |
 | 2026-12-11 | Pléiades band order confirmed spectrally | Mid-season median NIR/Red is 8–13 at every site and falls to ~2 at senescence; Green > Red over canopy (`pleiades_band_check.csv`) | Team |
 | 2026-12-11 | Valid pixels: UAV alpha > 0 (RGBA) or any RGB > 0 (RGB); Pléiades any band ≠ 0 | Matches the zero-padding convention; alpha and zero-RGB disagree on ≤ 0.13% of pixels in the QC sample | Team |
 | 2026-12-11 | Pléiades band order = Red, Green, Blue, NIR, RedEdge, DeepBlue | Read from the GeoTIFF band descriptions of all 14,562 plot TIFs (M2); the earlier config guess (NIR first) was wrong | Team |

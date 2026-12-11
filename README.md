@@ -65,5 +65,6 @@ tests/          pytest suite (IDs/dates, masks, indices, splits, leakage)
 ```
 
 ## Current status
-Milestones **M0–M1** done; **M2** (plot-to-image manifest) in review. See [docs/decisions.md](docs/decisions.md) for the
+Milestones **M0–M2** done (repository, dataset audit, plot-to-image manifest and visual QC).
+Next: **M3**, UAV and Pléiades feature extraction. See [docs/decisions.md](docs/decisions.md) for the
 decision log.

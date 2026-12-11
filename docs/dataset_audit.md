@@ -107,7 +107,22 @@ Pléiades true colour and Pléiades false colour in date order. Figures and CSVs
   blank experiment have `range` and `row` swapped compared with the filenames (row `(7, 23)` ↔
   image `n75_23_7`). They have no genotype or yield, so modelling is unaffected; no fix applied.
 
-## Location reconciliation (6 in abstract vs 5 in plot-level imagery)
+## Pléiades features (M3)
+Produced by `scripts/extract_pleiades_features.py`: `data/processed/features/pleiades_features.parquet`,
+`outputs/metrics/pleiades_features_summary.json`, `pleiades_feature_medians.csv`.
+
+- 14,562 rows (one per plot × acquisition), 60 main features + 6 `paper_sum_` features.
+- Valid-pixel fraction 0.75–1.00 (median 0.83); **no image below the 0.5 threshold**, and every
+  feature is finite in every image.
+- **Reflectance scale confirmed:** only 0.005% of valid values exceed 1 after dividing by 10,000;
+  99th-percentile band reflectance is Red 0.23, Green 0.16, Blue 0.12, NIR 0.54, RedEdge 0.29,
+  DeepBlue 0.09. SAVI is kept.
+- **Seasonal pattern (median NDVI of model-ready plots):** peak 0.78–0.86 in July–early August at
+  every site, then senescence. Lincoln browns earliest (0.63 at 76 DAP, 0.41 at 104 DAP), matching
+  the drought reported in the paper. Scottsbluff (the only irrigated site) starts sparse
+  (0.37 at 46 DAP) and stays green longest (0.70 at 128 DAP). Crawfordsville reaches 0.22 by 151 DAP.
+
+ (6 in abstract vs 5 in plot-level imagery)
 - Six locations in the study: Scottsbluff, North Platte, Lincoln, Missouri Valley, Ames, Crawfordsville.
 - North Platte appears **only** in `DateofCollection.xlsx`: it has no images and no ground-truth rows.
   This matches the README (excluded because of plot-segmentation issues).

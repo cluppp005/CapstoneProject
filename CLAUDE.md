@@ -29,12 +29,13 @@ test plots. Advanced models, weather and Sentinel-2 are Semester 2.
 ## Commands
 ```bash
 uv sync                                          # install from uv.lock
-uv run pytest                                    # expect 41 passed, 3 skipped after M2
+uv run pytest                                    # expect 58 passed, 2 skipped
 uv run ruff check . && uv run ruff format .      # lint + format (line length 100)
 uv run python scripts/inspect_archive.py         # M1: archive inventory
 uv run python scripts/audit_ground_truth.py      # M1: labels, dates, coverage
 uv run python scripts/build_image_manifest.py    # M2: manifest + plots table (~2 min)
 uv run python scripts/preview_plot_pairs.py      # M2: QC figures + band check (~30 s)
+uv run python scripts/extract_pleiades_features.py  # M3: satellite features (~2.5 min)
 ```
 On Windows, `uv` may be missing from the Bash tool's PATH; use `~/.local/bin/uv.exe` there.
 Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `uv.lock`.
@@ -57,10 +58,13 @@ Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `u
 | `src/agrifusion/data/manifest.py` | `make_plot_id`, `image_table`, `attach_dates`, `read_image_header`, `plots_table`, `missing_image_report` |
 | `src/agrifusion/imagery/readers.py` | `read_uav`, `read_pleiades` → `PlotImage` (bands × H × W, valid mask); reuse in M3 |
 | `src/agrifusion/imagery/preview.py` | QC sample selection, display stretch, `plot_figure` |
-| `src/agrifusion/{features,models,evaluation,app}/` | Empty subpackages for M3–M6 |
+| `src/agrifusion/features/indices.py` | Per-pixel indices (NDVI, NDRE, GNDVI, SAVI, GLI, NGRDI, ExG, VARI); zero denominator → NaN |
+| `src/agrifusion/features/stats.py` | `masked_stats`: statistics over valid, finite pixels |
+| `src/agrifusion/features/extract.py` | `pleiades_features`: one image → one feature row |
+| `src/agrifusion/{models,evaluation,app}/` | Empty subpackages for M4–M6 |
 | `scripts/` | Thin CLI entry points, one per pipeline step; unimplemented ones raise `NotImplementedError` |
 | `app/streamlit_app.py` | Demo placeholder (M6) |
-| `tests/` | `test_archive.py`, `test_ground_truth.py`, `test_ids_and_dates.py`, `test_masks.py`, `test_preview.py` (M2), smoke test; 3 skipped placeholders for M3–M4 |
+| `tests/` | `test_archive.py`, `test_ground_truth.py`, `test_ids_and_dates.py`, `test_masks.py`, `test_preview.py` (M2), `test_spectral_indices.py`, `test_features.py` (M3), smoke test; 2 skipped placeholders for M4 |
 
 ## Conventions
 - Logic goes in `src/agrifusion/` with unit tests; scripts only parse args, load config, call functions
@@ -92,6 +96,8 @@ Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `u
   spectrally), uint16,
   nodata 0. UAV PNGs are a mix of RGB and RGBA; handle both.
 - Use `model_ready` from `plots.parquet` / the manifest to select modelling plots (2,131).
+- Pléiades values are reflectance × 10,000 (checked). `paper_sum_*` features encode plot size, so
+  site identity: never use them in LOLO models.
 
 ## Scientific rules (never break)
 - All records of a plot stay in one split. Leave-one-location-out is the primary evaluation;

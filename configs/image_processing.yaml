@@ -4,13 +4,22 @@ masks:
   min_valid_pixel_fraction: 0.5
 
 uav_features:
-  rgb_stats: [mean, std, p10, p50, p90]
+  rgb_stats: [mean, median, std, p10, p90]
   vegetation_indices: [ExG, VARI]   # only if justified
   texture: true
 
 pleiades_features:
-  band_stats: [mean, std, p10, p50, p90]
-  indices: [NDVI, NDRE]             # only after band order/scale verified; no NDMI (no SWIR)
+  # Stored integers are assumed to be reflectance x 10,000; checked over all images by
+  # extract_pleiades_features.py. If the check fails, SAVI (the only scale-dependent index) is dropped.
+  reflectance_scale: 10000
+  max_fraction_above_scale: 0.001   # share of valid pixel values allowed above reflectance 1
+  band_stats: [mean, median, std, p10, p90]
+  # Band order verified in M2. No NDMI: there is no SWIR band.
+  indices: [NDVI, NDRE, GNDVI, SAVI, GLI, NGRDI]
+  savi_soil_l: 0.5
+  # Per-band sums (Shrestha et al. 2025) in a separate paper_sum_ group: they grow with plot size,
+  # so in leave-one-location-out they mostly encode the site. Within-site replication only.
+  paper_sums: true
 
 qc:
   examples_per_location: 5

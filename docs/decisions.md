@@ -2,6 +2,9 @@
 
 | Date | Decision | Rationale | Owner |
 |---|---|---|---|
+| 2026-12-11 | Pléiades values = reflectance × 10,000; SAVI kept | Only 0.005% of valid values exceed 1 after scaling (allowed 0.1%); band p99 reflectances 0.09–0.54 | Team |
+| 2026-12-11 | Per-band sums only in a separate `paper_sum_` group | Sum = mean × plot pixels; plot size differs by site, so sums encode site identity under LOLO. Kept for within-site replication of Shrestha et al. | Team |
+| 2026-12-11 | Pléiades features: 5 stats (mean, median, std, p10, p90) × 6 bands and × 6 indices (NDVI, NDRE, GNDVI, SAVI, GLI, NGRDI) | Covers the paper's indices; robust stats over valid pixels only; no cross-plot normalisation in M3 | Team |
 | 2026-12-11 | M2 gate passed; modelling set = 2,131 `model_ready` plots | Manifest covers all 21,843 plot images with dates; every labelled plot has all 3 UAV and 6 Pléiades images; visual QC and band check passed (PR #1) | Team |
 | 2026-12-11 | Pléiades band order confirmed spectrally | Mid-season median NIR/Red is 8–13 at every site and falls to ~2 at senescence; Green > Red over canopy (`pleiades_band_check.csv`) | Team |
 | 2026-12-11 | Valid pixels: UAV alpha > 0 (RGBA) or any RGB > 0 (RGB); Pléiades any band ≠ 0 | Matches the zero-padding convention; alpha and zero-RGB disagree on ≤ 0.13% of pixels in the QC sample | Team |

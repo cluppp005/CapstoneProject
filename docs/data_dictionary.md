@@ -31,6 +31,19 @@ One row per plot image in the archive (21,843). Built by `scripts/build_image_ma
 | `crs`, `pixel_size`, `bounds`, `nodata` | Pléiades only; `bounds` = `left|bottom|right|top` in metres |
 | `has_label_row`, `has_yield`, `model_ready` | Copied from `plots.parquet` |
 
+## `pleiades_features.parquet` (M3, `data/processed/features/`)
+One row per Pléiades plot image (14,562). Built by `scripts/extract_pleiades_features.py`.
+
+| Column(s) | Meaning |
+|---|---|
+| `plot_id`, `location`, `experiment_norm`, `range`, `row`, `timepoint`, `acquisition_date`, `days_after_planting`, `has_yield`, `model_ready` | Copied from the manifest |
+| `n_pixels`, `n_valid_pixels`, `valid_pixel_fraction`, `padding_fraction` | Mask QC (valid = any band ≠ 0) |
+| `n_above_scale` | Valid band values above 10,000 (reflectance > 1); for the scale check |
+| `low_valid` | `valid_pixel_fraction` below `masks.min_valid_pixel_fraction`; features are NaN |
+| `<band>_<stat>` | Reflectance statistic over valid pixels; band ∈ red, green, blue, nir, rededge, deepblue; stat ∈ mean, median, std, p10, p90 |
+| `<index>_<stat>` | Per-pixel index, then the same statistics; index ∈ ndvi, ndre, gndvi, savi, gli, ngrdi |
+| `paper_sum_<band>` | Sum of reflectance over valid pixels. **Encodes plot size; within-site replication only, not for LOLO models** |
+
 ## `plots.parquet` (M2, `data/interim/manifests/`)
 One row per ground-truth row with a complete plot key (2,275). All source columns are kept, plus
 `experiment_norm`, `plot_id`, `n_uav_timepoints`, `n_pleiades_timepoints`, `has_yield`,

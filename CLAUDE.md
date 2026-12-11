@@ -9,8 +9,8 @@ model prediction, and compare UAV-only vs satellite-only vs fused models on the 
 test plots. Advanced models, weather and Sentinel-2 are Semester 2.
 
 ## Status
-- M0 (repo setup) and M1 (dataset audit) are done. M2 is in review: manifest on branch
-  `m2-image-manifest`, visual QC on `m2-preview-pairs` (stacked on it). **Next: M3, features.**
+- M0 (repo setup), M1 (dataset audit) and M2 (plot-to-image manifest + visual QC) are done.
+  **Next: M3, UAV and Pléiades features** (reuse `imagery/readers.py` for masks).
 - Human handoff (goals, decisions, open questions, next steps):
   https://claude.ai/artifact/GusrL4RovtpZpn4dvM5Lcv
 - Milestones M0–M7 are gates, not weeks: do not start models or UI before the data path for the

@@ -37,10 +37,14 @@ normalization:
 modalities:
   uav:
     format: png
-    channels: [R, G, B]
+    channels: [R, G, B]       # 5,685 RGBA, 1,596 RGB (M2); alpha matched zero padding in spot checks
   pleiades:                   # Pleiades Neo, NOT Sentinel-2
     format: tif
-    bands: [NIR, RedEdge, Red, Green, Blue, DeepBlue]   # VERIFY band order (M3)
+    # Order from the GeoTIFF band descriptions, identical in all 14,562 plot TIFs (M2 manifest).
+    # Spectral check passed (preview_plot_pairs.py): mid-season NIR/Red 8-13 at every site.
+    bands: [Red, Green, Blue, NIR, RedEdge, DeepBlue]
+    dtype: uint16
+    nodata: 0
 
 # Do NOT hard-code locations; populate from the audited archive (M1).
 locations: []

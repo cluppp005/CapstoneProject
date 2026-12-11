@@ -41,7 +41,7 @@ modalities:
   pleiades:                   # Pleiades Neo, NOT Sentinel-2
     format: tif
     # Order from the GeoTIFF band descriptions, identical in all 14,562 plot TIFs (M2 manifest).
-    # Spectral sanity check (NIR >> Red over canopy) still due in M3.
+    # Spectral check passed (preview_plot_pairs.py): mid-season NIR/Red 8-13 at every site.
     bands: [Red, Green, Blue, NIR, RedEdge, DeepBlue]
     dtype: uint16
     nodata: 0

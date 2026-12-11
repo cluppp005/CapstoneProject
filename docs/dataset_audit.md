@@ -85,6 +85,20 @@ Produced by `scripts/build_image_manifest.py`: `data/interim/manifests/image_man
   1,596 are RGB. In spot checks the alpha channel was 0 exactly where RGB was zero padding;
   M3 must handle both modes.
 
+### Visual QC (`scripts/preview_plot_pairs.py`)
+25 model-ready plots (5 per location, spread from low to high yield) were rendered with UAV RGB,
+Pléiades true colour and Pléiades false colour in date order. Figures and CSVs are in
+`outputs/figures/image_qc_report/` (local only: Airbus-derived).
+
+- **UAV and Pléiades crops of a plot match:** same orientation and footprint (tall at Ames, wide
+  at Lincoln), consistent with the shared plot grid described in the paper.
+- **Band order confirmed spectrally.** Median NIR/Red over valid pixels is 8–13 in July–early August
+  at every site and falls to 1.6–2.9 at senescence; Scottsbluff starts low (2.1 at 46 DAP) and rises
+  as the canopy closes. Green > Red over green canopy.
+- **Valid pixels (sample):** Pléiades 76–89% (padding is a border frame around the plot), UAV 89–98%.
+  In RGBA UAV files, alpha = 0 and all-zero RGB disagree on at most 0.13% of pixels.
+- Low-yield Lincoln plots show bare soil and sparse canopy by UAV TP3, as expected.
+
 ### Images without a label row (152 plots × 9 images = 1,368)
 - **Ames, 136 plots: border plots.** 124 are experiment 4233 and form a complete frame around its
   labelled block (ranges 1–2 and 25, plus rows 1–2 and 11–12 of ranges 3–24; labelled plots are

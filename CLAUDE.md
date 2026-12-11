@@ -19,6 +19,8 @@ test plots. Advanced models, weather and Sentinel-2 are Semester 2.
 ## Read first
 - `docs/dataset_audit.md`: every verified fact about the data, plus open issues. Source of truth.
 - `docs/decisions.md`: decision log; append to it when a decision is made.
+- `docs/report_notes.md`: report-ready notes per milestone (method, why, results, limits,
+  figure list). Update it in the last pull request of every milestone.
 - `docs/evaluation_protocol.md`: split and leakage rules.
 - `configs/dataset_maize_dryad.yaml`: archive checksum, file names, target unit, name-normalization rules.
 - The full project plan (`AgriFusion_Technical_Project_Plan_v2_Demo_Focused.docx`) is gitignored and may

@@ -2,6 +2,14 @@
 
 | Date | Decision | Rationale | Owner |
 |---|---|---|---|
+| 2026-12-12 | Fold assignment by own seeded code (numpy, seed 42), not scikit-learn | Byte-identical split files on any machine and scikit-learn version; genotypes placed largest first into the smallest fold, so repeated check hybrids (up to 29 plots per site) do not unbalance folds | Team |
+| 2026-12-12 | Split files stay out of Git; their SHA-256 is recorded in `docs/evaluation_protocol.md` | `data/` is never committed; `build_splits.py` rebuilds identical files, refuses to overwrite a different frozen split, and the hashes prove both students use the same folds | Team |
+| 2026-12-12 | Tuning inside a LOLO fold uses leave-one-location-out over the 4 training sites | No test-site data in tuning, and tuning measures the same kind of transfer as the test | Team |
+| 2026-12-12 | Excluded from LOLO features: `paper_sum_*`, `exg_gradient`, irrigation, plot length, image QC columns, image date / DAP / TP; anthesis, GDD and stand count never used | Each is constant within a site (site identity), depends on site-specific pixel size, or is measured after the cut-off. Nitrogen treatment is stored but used only as an M5 ablation | Team |
+| 2026-12-12 | Paper-style within-site table (TP1–3 side by side, with sums) built in M5 | Only the paper replication uses it; M4 provides the genotype folds | Team |
+| 2026-12-12 | Scottsbluff: headline results on all 5 sites plus a 4-site sensitivity table without Scottsbluff (train and test, every modality) | Never drop the site silently, and keep identical test plots across modalities; colour correction of its UAV images deferred to Semester 2 | Team |
+| 2026-12-12 | One row per plot = latest image on or before the cut-off per modality; mean-over-images and first-to-latest change kept as a separate column group | Same columns at every site; fixed DAP windows would leave MOValley (first image 75 DAP) empty in a test fold. Summary columns are an M5 ablation | Team |
+| 2026-12-12 | Prediction cut-offs are calendar dates: primary 12 Aug 2022, early 28 Jul 2022 | All sites were imaged in the same calendar weeks but planted up to 23 days apart; any DAP cut-off below 75 leaves MOValley without images. 12 Aug is the last UAV flight and after flowering everywhere; 28 Jul is around flowering | Team |
 | 2026-12-11 | UAV green cover = share of pixels with ExG − ExR > 0 | A fixed ExG threshold tracked each site's colour balance; ExGR needs no threshold and looked best in a visual check. Named `green_cover` because it counts weeds | Team |
 | 2026-12-11 | VARI clipped to [−1, 1] per pixel | Denominator G + R − B ≈ 0 on dark pixels gives \|VARI\| up to 11 | Team |
 | 2026-12-11 | `paper_sum_` group includes index sums | The paper's 36 satellite / 15 UAV features are mean, median and sum of bands and indices | Team |

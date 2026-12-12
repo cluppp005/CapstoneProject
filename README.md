@@ -26,15 +26,17 @@ Requires Python 3.11 or 3.12 and [uv](https://docs.astral.sh/uv/).
 ```bash
 uv sync              # creates .venv and uv.lock
 uv run pytest        # smoke test
-cp .env.example .env # set AGRIFUSION_DATA_DIR if data lives on an external SSD
+cp .env.example .env # then set AGRIFUSION_ARCHIVE to the zip's full path
 ```
 
-Download the archive from Dryad, record its SHA-256, then extract it:
+Download `DataPublication_final.zip` (3.2 GB) from Dryad and keep it anywhere outside the repo.
+**Do not unzip it:** the scripts read images directly from the zip. Point `AGRIFUSION_ARCHIVE` in
+`.env` at it (or pass `--archive`), then check it against the SHA-256 in
+`configs/dataset_maize_dryad.yaml`:
 
 ```bash
-sha256sum DataPublication_final.zip
-unzip -l DataPublication_final.zip | less       # inspect before extracting
-unzip DataPublication_final.zip -d data/raw/dryad_maize
+sha256sum /path/to/DataPublication_final.zip
+uv run python scripts/inspect_archive.py        # verifies the archive and writes an inventory
 ```
 
 ## Pipeline
@@ -47,7 +49,8 @@ unzip DataPublication_final.zip -d data/raw/dryad_maize
 | UAV features | `uv run python scripts/extract_uav_features.py` | M3 |
 | Pléiades features | `uv run python scripts/extract_pleiades_features.py` | M3 |
 | Feature QC charts | `uv run python scripts/feature_qc.py` | M3 |
-| ML dataset and splits | `uv run python scripts/build_ml_dataset.py` | M4 |
+| Frozen CV splits | `uv run python scripts/build_splits.py` | M4 |
+| ML dataset | `uv run python scripts/build_ml_dataset.py` | M4 |
 | Baselines | `uv run python scripts/train_baselines.py` | M5 |
 | Evaluation | `uv run python scripts/evaluate.py` | M5 |
 | Demo | `uv run python scripts/run_demo.py` | M6–M7 |

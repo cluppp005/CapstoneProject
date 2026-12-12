@@ -50,6 +50,23 @@ pixels were removed first.
 **What we add:** a joint UAV + satellite model, and training on four pooled sites with a fifth held out.
 Expect low LOLO scores; any clear gain over the paper's one-site-to-one-site transfer is a result.
 
+## Models and tuning (M5)
+- Every model is a scikit-learn pipeline (median imputation → standardisation for Ridge → model)
+  fitted on the training rows of a fold only (`src/agrifusion/models/registry.py`).
+- Grids live in `configs/evaluation.yaml`. Inside each outer LOLO fold, settings are chosen by
+  leave-one-location-out over the training sites, scored by RMSE averaged over the inner
+  held-out sites, then refitted on all training rows (`src/agrifusion/evaluation/cv.py`).
+- `scripts/train_baselines.py` saves one prediction per test plot and run
+  (`outputs/predictions/predictions.parquet`); `scripts/evaluate.py` computes every metric from
+  that file only, after checking that all runs compared within a site set and cut-off use
+  identical test plots.
+- Metric rows per run: each location, `SITE_MEAN` (unweighted mean of the per-location metrics)
+  and `ALL` (pooled). Pooled correlations mix site levels and can mislead: under LOLO the naive
+  mean has pooled Pearson r = −0.84, whose square (0.71) looks good. Always read the sign.
+- Leakage tests (`tests/test_cv.py`): replacing a held-out site's yields with an absurd value
+  leaves its predictions unchanged; changing its features leaves its fold's fitted model
+  unchanged; the naive mean equals the mean of the training sites only.
+
 ## Frozen split
 Frozen on 2026-12-12 by `uv run python scripts/build_splits.py` (code:
 `src/agrifusion/evaluation/splits.py`; settings: `configs/evaluation.yaml`, seed 42, 5 folds).

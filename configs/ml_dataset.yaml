@@ -1,0 +1,47 @@
+# Canonical ML dataset (M4): one row per model-ready plot x prediction cut-off.
+# See docs/decisions.md (2026-12-12) and docs/data_dictionary.md.
+
+# Only images acquired ON OR BEFORE the cut-off date are used. Calendar dates, not days after
+# planting: sites were imaged in the same weeks but planted up to 24 days apart.
+cutoffs:
+  - name: mid            # last UAV flight anywhere; after flowering at every site
+    date: 2022-08-12
+    primary: true
+  - name: early          # around flowering
+    date: 2022-07-28
+    primary: false
+
+# Feature tables from M3 (in --feature-dir) and the column prefix used in the dataset.
+modalities:
+  uav:
+    file: uav_features.parquet
+    prefix: uav
+  pleiades:
+    file: pleiades_features.parquet
+    prefix: sat
+
+# Columns of the feature tables that describe the image, not the canopy. Never features.
+image_metadata_columns:
+  [plot_id, location, experiment_norm, range, row, timepoint, acquisition_date,
+   days_after_planting, has_yield, model_ready]
+
+# Further feature-table columns that are never features (regex, full match).
+exclude_feature_patterns:
+  - "paper_sum_.*"        # sum = mean x plot pixels: encodes plot size, so site identity
+  - "exg_gradient"        # depends on UAV pixel size, which differs by site
+  - "n_pixels|n_valid_pixels|valid_pixel_fraction|padding_fraction|low_valid"   # image QC
+  - "n_above_scale|saturated_fraction|color_mode"                               # image QC
+
+# Plot attributes copied from plots.parquet as context columns. They are NOT in any feature group;
+# nitrogen is known at planting and may be tested as an ablation in M5.
+plot_context_columns: [genotype, experiment_norm, nitrogenTreatment, poundsOfNitrogenPerAcre]
+
+# Safety net: build fails if a feature column name contains any of these (case-insensitive).
+forbidden_feature_substrings:
+  [yield, anthesis, gdd, standcount, plotlength, irrigation, paper_sum, exg_gradient,
+   date, days_after_planting, timepoint, nitrogen]
+
+# Locations whose UAV features are unreliable (M3: colour cast). Sets uav_reliable = False.
+uav_unreliable_locations: [Scottsbluff]
+
+out_name: ml_dataset.parquet

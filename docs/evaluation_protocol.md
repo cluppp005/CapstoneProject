@@ -86,3 +86,8 @@ and the script stops rather than overwrite a different existing split (`--force`
   Headline results use all five sites; both tables are reported.
 - Prediction cut-offs (calendar dates: primary 12 Aug 2022, early 28 Jul 2022) do not change the
   folds: a plot keeps its fold at every cut-off.
+- Features come only from the groups in `data/processed/datasets/ml_dataset_features.json`.
+  The primary comparison uses `uav_latest`, `sat_latest` and both together on the same plots;
+  the `*_summary` groups are an ablation. `tests/test_no_future_features.py` checks that no row
+  uses an image after its cut-off and that no yield-, flowering- or site-identifying column is a
+  feature.

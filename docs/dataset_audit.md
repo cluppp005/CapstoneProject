@@ -155,6 +155,31 @@ Charts in `outputs/figures/feature_qc/` (numbers and UAV images only, shareable)
   Crawfordsville (≤ 0.39) and Scottsbluff (≤ 0.34). Same site ranking as the paper's within-site
   results. Best UAV dates are the latest flights (Ames r = 0.45 at 80 DAP, MOValley 0.60 at 103 DAP).
 
+## ML dataset and frozen split (M4)
+`scripts/build_splits.py` and `scripts/build_ml_dataset.py`; numbers from
+`data/splits/split_manifest.json`, `outputs/metrics/ml_dataset_sources.csv` and
+`outputs/metrics/ml_dataset_summary.json`.
+
+- **Splits** cover all 2,131 model-ready plots. LOLO test folds: Ames 487, Crawfordsville 488,
+  Lincoln 504, MOValley 163, Scottsbluff 489. Genotype folds within a site differ by at most 3
+  plots (MOValley 32–33 per fold) despite the check hybrid repeated up to 29 times in one site.
+- **Dataset:** 4,262 rows (2,131 plots × 2 cut-offs), 36 UAV + 60 satellite primary features,
+  192 summary features. Every plot has at least one image of each modality before both cut-offs,
+  so the common test set is all 2,131 plots.
+- **Images used** (latest on or before the cut-off, days after planting):
+
+  | Site | Mid (12 Aug): UAV / satellite | Early (28 Jul): UAV / satellite |
+  |---|---|---|
+  | Ames | 10 Aug, 79–80 / 10 Aug, 79–80 | 26 Jul, 64–65 / 23 Jul, 61–62 |
+  | Crawfordsville | 11 Aug, 92 / 2 Aug, 83 | 26 Jul, 76 / 20 Jul, 70 |
+  | Lincoln | 4 Aug, 74 / 6 Aug, 76 | 28 Jul, 67 / 18 Jul, 57 |
+  | MOValley | 10 Aug, 103 / 8 Aug, 101 | 27 Jul, 89 / 21 Jul, 83 |
+  | Scottsbluff | 12 Aug, 85 / 7 Aug, 80 | 22 Jul, 64 / 17 Jul, 59 |
+
+- UAV and satellite images in one row are −2 to 10 days apart. All latest-image features are
+  finite; the only missing values are the satellite `__change` columns at the early cut-off for
+  Lincoln (one satellite image by 28 Jul; 504 rows).
+
 ## Location reconciliation (6 in abstract vs 5 in plot-level imagery)
 - Six locations in the study: Scottsbluff, North Platte, Lincoln, Missouri Valley, Ames, Crawfordsville.
 - North Platte appears **only** in `DateofCollection.xlsx`: it has no images and no ground-truth rows.
@@ -189,7 +214,7 @@ https://doi.org/10.1002/ppp3.10613.
 ## Open issues
 _Resolved in M2: Ames' 136 unlabelled images are border plots (see the manifest section)._
 
-1. **`irrigationProvided`, `plotLength` and nitrogen fields** are management covariates; decide in M4
-   whether to use them. Irrigation and plot length are nearly constant within a site, so in a
-   leave-one-location-out split they mostly encode site identity.
-2. **Airbus rights**: `Satellite/FieldLevelImages` is © Airbus DS (2022); see `data_license_notes.md`.
+_Resolved in M4: irrigation and plot length are excluded from LOLO features (site identity);
+nitrogen is kept as a context column for an M5 ablation (see `docs/decisions.md`)._
+
+1. **Airbus rights**: `Satellite/FieldLevelImages` is © Airbus DS (2022); see `data_license_notes.md`.

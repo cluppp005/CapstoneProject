@@ -1,14 +1,21 @@
 # Evaluation protocol (see docs/evaluation_protocol.md)
 split:
   primary: leave_one_location_out   # LOLO
-  secondary: genotype_group_kfold
-  diagnostic: random_plot_split     # never reported as spatial generalization
-  group_keys:
+  secondary: genotype_group_kfold   # within each location; for comparison with the paper
+  diagnostic: random_plot_split     # within each location; never reported as generalization
+  group_keys:                       # column names in plots.parquet
     plot: plot_id
-    location: location_id
-    genotype: hybrid_id
-  n_folds: 5
+    location: location
+    genotype: genotype
+  n_folds: 5                        # genotype and random folds; LOLO has one fold per location
   random_seed: 42
+  out_dir: data/splits
+
+# Sensitivity analyses: the same folds with some locations removed from training AND testing for
+# every modality, so modality comparisons stay on identical test plots.
+sensitivity:
+  no_scottsbluff:                   # Scottsbluff UAV images have a colour cast (M3)
+    exclude_locations: [Scottsbluff]
 
 comparison:
   common_test_set: true             # complete-case subset for the primary ablation

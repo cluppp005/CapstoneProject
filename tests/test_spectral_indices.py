@@ -6,6 +6,7 @@ import pytest
 from agrifusion.features.indices import (
     PLEIADES_INDICES,
     exg,
+    exgr,
     gli,
     gndvi,
     ndre,
@@ -71,3 +72,16 @@ def test_pleiades_index_table_uses_named_bands():
     bands = {"Red", "Green", "Blue", "NIR", "RedEdge", "DeepBlue"}
     for _, needed in PLEIADES_INDICES.values():
         assert set(needed) <= bands
+
+
+def test_vari_is_clipped_on_dark_pixels():
+    # G - R = 0.01, G + R - B = 0.001: raw VARI = 10
+    assert vari(0.010, 0.020, 0.029, clip=None) == pytest.approx(10.0)
+    assert vari(0.010, 0.020, 0.029) == pytest.approx(1.0)
+
+
+def test_exgr_separates_leaf_from_soil():
+    assert exgr(60, 140, 50) > 0  # green leaf
+    assert exgr(150, 120, 90) < 0  # brown soil
+    assert exgr(200, 200, 200) < 0  # grey / white
+    assert np.isnan(exgr(0, 0, 0))

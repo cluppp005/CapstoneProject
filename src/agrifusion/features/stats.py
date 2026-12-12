@@ -22,12 +22,9 @@ def masked_stats(values: np.ndarray, valid: np.ndarray, stats: Sequence[str]) ->
     v = v[np.isfinite(v)]
     if v.size == 0:
         return {s: float("nan") for s in stats}
-    funcs = {
-        "mean": np.mean,
-        "median": np.median,
-        "std": np.std,
-        "p10": lambda x: np.percentile(x, 10),
-        "p90": lambda x: np.percentile(x, 90),
-        "sum": np.sum,
-    }
-    return {s: float(funcs[s](v)) for s in stats}
+    # One partial sort for all percentiles (median = 50th percentile, linear interpolation).
+    pct = {"p10": 10, "median": 50, "p90": 90}
+    wanted = [s for s in stats if s in pct]
+    q = dict(zip(wanted, np.percentile(v, [pct[s] for s in wanted]), strict=True)) if wanted else {}
+    funcs = {"mean": np.mean, "std": np.std, "sum": np.sum}
+    return {s: float(q[s]) if s in q else float(funcs[s](v)) for s in stats}

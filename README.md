@@ -46,6 +46,7 @@ unzip DataPublication_final.zip -d data/raw/dryad_maize
 | Visual QC pairs | `uv run python scripts/preview_plot_pairs.py` | M2–M3 |
 | UAV features | `uv run python scripts/extract_uav_features.py` | M3 |
 | Pléiades features | `uv run python scripts/extract_pleiades_features.py` | M3 |
+| Feature QC charts | `uv run python scripts/feature_qc.py` | M3 |
 | ML dataset and splits | `uv run python scripts/build_ml_dataset.py` | M4 |
 | Baselines | `uv run python scripts/train_baselines.py` | M5 |
 | Evaluation | `uv run python scripts/evaluate.py` | M5 |
@@ -65,6 +66,6 @@ tests/          pytest suite (IDs/dates, masks, indices, splits, leakage)
 ```
 
 ## Current status
-Milestones **M0–M2** done (repository, dataset audit, plot-to-image manifest and visual QC).
-Next: **M3**, UAV and Pléiades feature extraction. See [docs/decisions.md](docs/decisions.md) for the
+Milestones **M0–M3** done (repository, dataset audit, plot-to-image manifest, image features).
+Next: **M4**, the ML dataset and frozen leave-one-location-out split. See [docs/decisions.md](docs/decisions.md) for the
 decision log.

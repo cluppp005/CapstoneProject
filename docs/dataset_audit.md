@@ -111,7 +111,8 @@ Pléiades true colour and Pléiades false colour in date order. Figures and CSVs
 Produced by `scripts/extract_pleiades_features.py`: `data/processed/features/pleiades_features.parquet`,
 `outputs/metrics/pleiades_features_summary.json`, `pleiades_feature_medians.csv`.
 
-- 14,562 rows (one per plot × acquisition), 60 main features + 6 `paper_sum_` features.
+- 14,562 rows (one per plot × acquisition), 60 main features + 12 `paper_sum_` features (sums of the
+  6 bands and 6 indices, as in the paper).
 - Valid-pixel fraction 0.75–1.00 (median 0.83); **no image below the 0.5 threshold**, and every
   feature is finite in every image.
 - **Reflectance scale confirmed:** only 0.005% of valid values exceed 1 after dividing by 10,000;
@@ -122,7 +123,39 @@ Produced by `scripts/extract_pleiades_features.py`: `data/processed/features/ple
   the drought reported in the paper. Scottsbluff (the only irrigated site) starts sparse
   (0.37 at 46 DAP) and stays green longest (0.70 at 128 DAP). Crawfordsville reaches 0.22 by 151 DAP.
 
- (6 in abstract vs 5 in plot-level imagery)
+## UAV features (M3)
+Produced by `scripts/extract_uav_features.py`: `data/processed/features/uav_features.parquet`,
+`outputs/metrics/uav_features_summary.json`, `uav_feature_medians.csv`.
+
+- 7,281 rows, 37 main features (5 stats × R, G, B, GLI, NGRDI, ExG, VARI; `green_cover`;
+  `exg_gradient`) + 5 `paper_sum_` features (R, G, B, GLI, NGRDI).
+- Valid-pixel fraction 0.89–0.98; no image below 0.5; every feature finite.
+- **Green cover method.** A fixed ExG threshold failed: at Lincoln TP3, with visible bare soil,
+  99% of pixels had ExG > 0.05, while Scottsbluff scored low everywhere, so it tracked each
+  site's colour balance. ExG − ExR > 0 (Meyer & Neto 2008, no threshold) separated soil and
+  yellowed leaves better in a visual check. It counts any green plant, including weeds.
+- **VARI** reaches |11| on dark pixels (denominator G + R − B ≈ 0); clipped to [−1, 1] per pixel.
+- **Saturation** is rare: 52 images have > 1% saturated pixels (max 10.8%), 26 of them Scottsbluff TP2.
+- **Scottsbluff UAV is inconsistent with its satellite data.** Median green cover is 0.21–0.32
+  (other sites 0.78–0.99), and median GLI is 0.04–0.05 (others 0.13–0.22), while satellite NDVI
+  shows a full canopy (0.78 at 80 DAP). The images have a pink/grey colour cast (reported by the
+  authors); at TP3 the green mask misses most plants. Treat Scottsbluff UAV features as unreliable.
+
+## Feature QC (M3, `scripts/feature_qc.py`)
+Charts in `outputs/figures/feature_qc/` (numbers and UAV images only, shareable); tables in
+`outputs/metrics/` (`feature_season_medians.csv`, `uav_vs_pleiades_agreement.csv`,
+`feature_yield_spearman.csv`). All descriptive: no feature was chosen from them.
+
+- **UAV vs satellite GLI on the same plots** (Pearson r, satellite date within 5 days of the
+  flight): Lincoln 0.92 and 0.79, Ames 0.56–0.72, MOValley 0.68 and 0.65, Crawfordsville 0.33
+  (one pair), Scottsbluff 0.13–0.51. Independent sensors agree where image quality is good,
+  which confirms the pairing again.
+- **Within-site Spearman r with yield** (best date per site, |r|): strongest at Lincoln and
+  MOValley (≈ 0.6–0.7 for NDVI, NDRE, SAVI, UAV GLI), moderate at Ames (≈ 0.45–0.56), weak at
+  Crawfordsville (≤ 0.39) and Scottsbluff (≤ 0.34). Same site ranking as the paper's within-site
+  results. Best UAV dates are the latest flights (Ames r = 0.45 at 80 DAP, MOValley 0.60 at 103 DAP).
+
+## Location reconciliation (6 in abstract vs 5 in plot-level imagery)
 - Six locations in the study: Scottsbluff, North Platte, Lincoln, Missouri Valley, Ames, Crawfordsville.
 - North Platte appears **only** in `DateofCollection.xlsx`: it has no images and no ground-truth rows.
   This matches the README (excluded because of plot-segmentation issues).

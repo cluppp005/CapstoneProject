@@ -101,7 +101,7 @@ def main() -> None:
                     indices=fcfg["indices"],
                     min_valid_fraction=min_valid,
                     soil_l=fcfg.get("savi_soil_l", 0.5),
-                    paper_sums=fcfg.get("paper_sums", True),
+                    paper_sum_layers=fcfg.get("paper_sum_layers", []),
                 )
             )
     feats = pd.concat([sat[ID_COLUMNS], pd.DataFrame(rows)], axis=1)
@@ -111,7 +111,9 @@ def main() -> None:
     frac_above = float(feats["n_above_scale"].sum()) / max(n_valid_values, 1)
     scale_ok = frac_above <= fcfg["max_fraction_above_scale"]
     if not scale_ok:
-        feats = feats.drop(columns=[c for c in feats.columns if c.startswith("savi_")])
+        feats = feats.drop(
+            columns=[c for c in feats.columns if c.startswith(("savi_", "paper_sum_savi"))]
+        )
 
     feature_cols = [c for c in feats.columns if c not in ID_COLUMNS + QC_COLUMNS]
     usable = feats[~feats["low_valid"]]

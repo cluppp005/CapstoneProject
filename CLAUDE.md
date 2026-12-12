@@ -11,7 +11,8 @@ test plots. Advanced models, weather and Sentinel-2 are Semester 2.
 ## Status
 - M0–M4 are done: repo, dataset audit, plot-to-image manifest, UAV and Pléiades features, ML
   dataset (`ml_dataset.parquet`, cut-offs 12 Aug and 28 Jul 2022) and frozen splits
-  (`data/splits/`, hashes in `docs/evaluation_protocol.md`). **Next: M5, baseline models.**
+  (`data/splits/`, hashes in `docs/evaluation_protocol.md`). **M5 in progress:** evaluation core,
+  naive and Ridge done; next Random Forest/XGBoost, then paper replication and report.
 - Human handoff (goals, decisions, open questions, next steps):
   https://claude.ai/artifact/GusrL4RovtpZpn4dvM5Lcv
 - Milestones M0–M7 are gates, not weeks: do not start models or UI before the data path for the
@@ -30,7 +31,7 @@ test plots. Advanced models, weather and Sentinel-2 are Semester 2.
 ## Commands
 ```bash
 uv sync                                          # install from uv.lock
-uv run pytest                                    # expect 106 passed
+uv run pytest                                    # expect 130 passed
 uv run ruff check . && uv run ruff format .      # lint + format (line length 100)
 uv run python scripts/inspect_archive.py         # M1: archive inventory
 uv run python scripts/audit_ground_truth.py      # M1: labels, dates, coverage
@@ -41,6 +42,8 @@ uv run python scripts/extract_uav_features.py    # M3: UAV features (~15 min)
 uv run python scripts/feature_qc.py              # M3: feature charts + sanity tables
 uv run python scripts/build_splits.py            # M4: frozen LOLO/genotype/random folds (s)
 uv run python scripts/build_ml_dataset.py        # M4: plot x cut-off dataset (s)
+uv run python scripts/train_baselines.py         # M5: LOLO runs -> outputs/predictions/
+uv run python scripts/evaluate.py                # M5: metrics from saved predictions
 ```
 On Windows, `uv` may be missing from the Bash tool's PATH; use `~/.local/bin/uv.exe` there.
 Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `uv.lock`.
@@ -69,10 +72,13 @@ Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `u
 | `src/agrifusion/features/qc.py` | Seasonal medians, UAV–satellite date pairing, within-site correlations, QC charts |
 | `src/agrifusion/data/ml_dataset.py` | `parse_cutoffs`, `feature_columns`, `aggregate_modality`, `build_ml_dataset`, `validate_ml_dataset`, `check_feature_names` |
 | `src/agrifusion/evaluation/splits.py` | `lolo_folds`, `genotype_folds`, `random_folds`, `validate_folds`, `train_test_masks`, `exclude_locations` |
-| `src/agrifusion/{models,app}/` | Empty subpackages for M5–M6 |
+| `src/agrifusion/models/registry.py` | `make_pipeline(name, params, seed)`: naive, Ridge, Random Forest, XGBoost pipelines |
+| `src/agrifusion/evaluation/cv.py` | `run_lolo` (outer LOLO), `fit_tuned` (inner leave-one-site-out grid search) |
+| `src/agrifusion/evaluation/metrics.py` | `regression_metrics`, `metrics_table` (per site, SITE_MEAN, ALL), `check_predictions` |
+| `src/agrifusion/app/` | Empty subpackage for M6 |
 | `scripts/` | Thin CLI entry points, one per pipeline step; unimplemented ones raise `NotImplementedError` |
 | `app/streamlit_app.py` | Demo placeholder (M6) |
-| `tests/` | `test_archive.py`, `test_ground_truth.py`, `test_ids_and_dates.py`, `test_masks.py`, `test_preview.py` (M2), `test_spectral_indices.py`, `test_features.py`, `test_feature_qc.py` (M3), `test_splits.py`, `test_no_future_features.py` (M4), smoke test |
+| `tests/` | `test_archive.py`, `test_ground_truth.py`, `test_ids_and_dates.py`, `test_masks.py`, `test_preview.py` (M2), `test_spectral_indices.py`, `test_features.py`, `test_feature_qc.py` (M3), `test_splits.py`, `test_no_future_features.py` (M4), `test_metrics.py`, `test_cv.py` (M5), smoke test |
 
 ## Conventions
 - Logic goes in `src/agrifusion/` with unit tests; scripts only parse args, load config, call functions

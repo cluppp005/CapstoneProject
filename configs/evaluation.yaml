@@ -24,7 +24,21 @@ comparison:
     - [pleiades]
     - [uav, pleiades]
 
-models: [naive_mean, ridge, random_forest, xgboost]
+# Models and tuning grids (parameters of the final estimator). Grids are searched by
+# leave-one-location-out over the training locations of each outer fold; the held-out location is
+# never used. A model without a grid is fitted once with its defaults.
+models:
+  naive_mean: {}
+  naive_median: {}
+  ridge:
+    alpha: [0.1, 1.0, 10.0, 100.0, 1000.0]
 
-metrics: [mae, rmse, r2, pearson_r]
+# Which runs train_baselines.py performs. feature_groups: names from ml_dataset_features.json, by
+# modality key ({prefix} = the modality's prefix in configs/ml_dataset.yaml).
+runs:
+  feature_group: "{prefix}_latest"
+  site_sets: [all, no_scottsbluff]   # "all" = every location; others from `sensitivity`
+  out_dir: outputs/predictions
+
+metrics: [mae, rmse, r2, pearson_r2, spearman_r, bias]  # see evaluation/metrics.py
 report_per_location: true

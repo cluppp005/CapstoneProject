@@ -201,6 +201,93 @@ the name `green_cover`.
 
 ---
 
+## M4: Modelling dataset and frozen evaluation split
+
+**Objective.** Turn the per-image features into one table with a single row per plot and
+prediction date, and fix, once and for all, which plots are used for training and testing in
+every evaluation, so that later results cannot be tuned on the test data.
+
+**Method.**
+- **Prediction cut-offs.** A cut-off is the date on which a prediction is made; only images
+  acquired on or before it are used. Two calendar dates were chosen: **12 August 2022** (primary,
+  the last UAV flight at any site and after flowering everywhere) and **28 July 2022** (early,
+  around flowering).
+- **One row per plot and cut-off.** For each image type, the features of the latest image on or
+  before the cut-off form the primary feature set (36 UAV and 60 satellite features). Two
+  additional summary columns per feature, the mean over all images up to the cut-off and the
+  change from the first to the latest image, are stored as a separate group for a later ablation.
+  The result has 4,262 rows (2,131 plots × 2 cut-offs).
+- **Excluded inputs.** Yield is kept in its own column and is never an input. Flowering dates,
+  growing degree days to flowering and stand count are excluded as information not available at
+  prediction time. Pixel sums (`paper_sum_*`), the UAV texture feature `exg_gradient`, irrigation
+  and plot length are excluded because they mostly identify the site (see below). Nitrogen rate is
+  stored for a later ablation but not used in the image-only comparison.
+- **Frozen splits.** Three fold sets were generated for all 2,131 plots with a fixed random seed
+  and stored with their SHA-256 checksums:
+  1. **Leave-one-location-out (primary):** five folds, each holding out one whole site (Ames 487,
+     Crawfordsville 488, Lincoln 504, Missouri Valley 163, Scottsbluff 489 test plots).
+  2. **Genotype folds within each site:** five folds per site with every hybrid in exactly one
+     fold, as in the source paper, for comparison with its numbers.
+  3. **Random folds within each site:** diagnostic only.
+
+  Hyperparameter tuning inside a leave-one-location-out fold will itself hold out one of the four
+  training sites at a time, so the test site is never used for any choice.
+- **Automated leakage tests** check that every plot is a test plot in exactly one fold, that a
+  held-out site never appears in its training set, that no hybrid is split across genotype folds,
+  that no row uses an image taken after its cut-off, and that no yield, flowering, date or
+  site-identifying column is an input. Rebuilding the splits reproduces the files byte for byte.
+
+**Why calendar dates and not days after planting.** The five sites were planted up to 24 days
+apart (29 April at Missouri Valley, 22–23 May at Ames and Lincoln) but imaged in the same calendar
+weeks. A cut-off in days after planting below 75 would leave Missouri Valley without any image,
+while a calendar cut-off gives every site images from the same weeks. It also matches how the
+prediction would be used (a breeder decides on a date) and how the source paper reports its best
+time points (late July to early August).
+
+**Why the latest image and not fixed time windows.** Fixed windows of days after planting would
+leave Missouri Valley's early window permanently empty, so a whole test site would rely on values
+filled in from other sites. The latest image gives every site the same columns, measured at
+comparable calendar dates.
+
+**Why site-identifying inputs are excluded.** Leave-one-location-out asks how well a model
+predicts at a site it has never seen. Average yield differs strongly between sites (Lincoln 41
+bu/acre, the others 130–165), so a model can lower its training error simply by recognising the
+site and predicting that site's average. For an unseen site that shortcut fails: the model has
+never learned the new site's average and assigns it another site's. Inputs that are constant
+within a site, such as plot length, irrigation, pixel sums (which scale with plot size) and a
+texture measure that depends on the UAV pixel size, work almost like a site name and were
+therefore removed. Pooled scores across sites can also look good when a model only gets each
+site's level right, so results will be reported per site as well as pooled.
+
+**Results.**
+- Images used at the primary cut-off are 74–103 days after planting (UAV) and 76–101 days
+  (satellite); at the early cut-off 64–89 and 57–83 days. UAV and satellite images in a row are
+  at most 10 days apart.
+- Every plot has at least one image of each type before both cut-offs, so all modality
+  comparisons use the same 2,131 test plots.
+- All primary features are finite. The only missing values are the satellite "change" columns
+  at the early cut-off for Lincoln, which has one satellite image by 28 July (504 rows).
+- Genotype folds are balanced to within 3 plots per site (Missouri Valley 32–33 plots per fold),
+  although one check hybrid is repeated up to 29 times within a site.
+
+**Problems found.**
+- The evaluation config referred to columns that do not exist (`location_id`, `hybrid_id`); it now
+  uses the data's names (`location`, `genotype`).
+- Scottsbluff UAV features remain unreliable (colour cast, M3). Results will be reported on all
+  five sites and, as a sensitivity analysis, on four sites with Scottsbluff removed from training
+  and testing for every image type, so the test plots stay identical across modalities. Colour
+  correction is deferred to Semester 2.
+
+**Limitations.**
+- The same calendar date corresponds to different crop stages: at the primary cut-off the latest
+  images range from 74 days after planting (Lincoln) to 103 (Missouri Valley).
+- With one to three images per site before a cut-off, the summary features are coarse.
+- Nitrogen rate is a legitimate, pre-season input that is left out of the image-only comparison.
+- Split files are not stored in the repository (all data stays local); they are reproduced by
+  the script and verified with the recorded checksums.
+
+---
+
 ## Figures and tables for the report
 
 | Candidate | Produced by | Shareable? |
@@ -215,6 +302,8 @@ the name `green_cover`.
 | UAV vs satellite GLI on the same plots, per site | `outputs/figures/feature_qc/uav_vs_pleiades_gli.png` | Yes |
 | UAV green-vegetation masks, low- vs high-yield plot per site | `outputs/figures/feature_qc/uav_green_mask_examples.png` | Yes (UAV only) |
 | Within-site feature–yield correlations (table) | `outputs/metrics/feature_yield_spearman.csv` | Yes |
+| Images used per site and cut-off (date and days after planting) | `outputs/metrics/ml_dataset_sources.csv` | Yes |
+| Leave-one-location-out and genotype fold sizes | `data/splits/split_manifest.json` | Yes |
 | Pipeline diagram (archive → manifest → features → models → demo) | to be drawn | Yes |
 
 ## References

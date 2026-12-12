@@ -69,6 +69,6 @@ tests/          pytest suite (IDs/dates, masks, indices, splits, leakage)
 ```
 
 ## Current status
-Milestones **M0–M3** done (repository, dataset audit, plot-to-image manifest, image features).
-Next: **M4**, the ML dataset and frozen leave-one-location-out split. See [docs/decisions.md](docs/decisions.md) for the
+Milestones **M0–M4** done (repository, dataset audit, plot-to-image manifest, image features,
+ML dataset and frozen leave-one-location-out split). Next: **M5**, baseline models. See [docs/decisions.md](docs/decisions.md) for the
 decision log.

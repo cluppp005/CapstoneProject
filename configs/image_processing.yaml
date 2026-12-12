@@ -4,9 +4,14 @@ masks:
   min_valid_pixel_fraction: 0.5
 
 uav_features:
-  rgb_stats: [mean, median, std, p10, p90]
-  vegetation_indices: [ExG, VARI]   # only if justified
-  texture: true
+  rgb_stats: [mean, median, std, p10, p90]   # on R, G, B scaled to 0-1 and on each index
+  # GLI and NGRDI as in Shrestha et al. (2025); ExG and VARI added. VARI clipped to [-1, 1] per
+  # pixel (its denominator G + R - B nears zero on dark pixels).
+  indices: [GLI, NGRDI, ExG, VARI]
+  # green_cover = share of valid pixels with ExG - ExR > 0 (Meyer & Neto 2008); counts weeds too.
+  # A fixed ExG threshold was rejected: it tracked each site's colour balance (M3 check).
+  # exg_gradient = mean absolute neighbour difference of ExG (texture; pixel-size dependent).
+  paper_sum_layers: [red, green, blue, gli, ngrdi]   # the paper's 15 = 5 layers x mean/median/sum
 
 pleiades_features:
   # Stored integers are assumed to be reflectance x 10,000; checked over all images by
@@ -17,9 +22,10 @@ pleiades_features:
   # Band order verified in M2. No NDMI: there is no SWIR band.
   indices: [NDVI, NDRE, GNDVI, SAVI, GLI, NGRDI]
   savi_soil_l: 0.5
-  # Per-band sums (Shrestha et al. 2025) in a separate paper_sum_ group: they grow with plot size,
-  # so in leave-one-location-out they mostly encode the site. Within-site replication only.
-  paper_sums: true
+  # Sums (Shrestha et al. 2025) in a separate paper_sum_ group: they grow with plot size, so in
+  # leave-one-location-out they mostly encode the site. Within-site replication only.
+  # The paper's 36 = 12 layers (6 bands + 6 indices) x mean/median/sum.
+  paper_sum_layers: [red, green, blue, nir, rededge, deepblue, ndvi, ndre, gndvi, savi, gli, ngrdi]
 
 qc:
   examples_per_location: 5

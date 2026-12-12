@@ -2,6 +2,10 @@
 
 | Date | Decision | Rationale | Owner |
 |---|---|---|---|
+| 2026-12-11 | UAV green cover = share of pixels with ExG − ExR > 0 | A fixed ExG threshold tracked each site's colour balance; ExGR needs no threshold and looked best in a visual check. Named `green_cover` because it counts weeds | Team |
+| 2026-12-11 | VARI clipped to [−1, 1] per pixel | Denominator G + R − B ≈ 0 on dark pixels gives \|VARI\| up to 11 | Team |
+| 2026-12-11 | `paper_sum_` group includes index sums | The paper's 36 satellite / 15 UAV features are mean, median and sum of bands and indices | Team |
+| 2026-12-11 | Scottsbluff UAV features flagged unreliable, not removed | Colour cast: green cover 0.21–0.32 vs a full canopy in satellite NDVI; UAV–satellite agreement r 0.13–0.51. Decide handling in M4/M5 (e.g. report with and without) | Team |
 | 2026-12-11 | Pléiades values = reflectance × 10,000; SAVI kept | Only 0.005% of valid values exceed 1 after scaling (allowed 0.1%); band p99 reflectances 0.09–0.54 | Team |
 | 2026-12-11 | Per-band sums only in a separate `paper_sum_` group | Sum = mean × plot pixels; plot size differs by site, so sums encode site identity under LOLO. Kept for within-site replication of Shrestha et al. | Team |
 | 2026-12-11 | Pléiades features: 5 stats (mean, median, std, p10, p90) × 6 bands and × 6 indices (NDVI, NDRE, GNDVI, SAVI, GLI, NGRDI) | Covers the paper's indices; robust stats over valid pixels only; no cross-plot normalisation in M3 | Team |

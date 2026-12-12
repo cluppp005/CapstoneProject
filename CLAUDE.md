@@ -9,8 +9,8 @@ model prediction, and compare UAV-only vs satellite-only vs fused models on the 
 test plots. Advanced models, weather and Sentinel-2 are Semester 2.
 
 ## Status
-- M0 (repo setup), M1 (dataset audit) and M2 (plot-to-image manifest + visual QC) are done.
-  **Next: M3, UAV and Pléiades features** (reuse `imagery/readers.py` for masks).
+- M0–M3 are done: repo, dataset audit, plot-to-image manifest, UAV and Pléiades features.
+  **Next: M4, the canonical ML dataset and frozen leave-one-location-out split.**
 - Human handoff (goals, decisions, open questions, next steps):
   https://claude.ai/artifact/GusrL4RovtpZpn4dvM5Lcv
 - Milestones M0–M7 are gates, not weeks: do not start models or UI before the data path for the
@@ -29,13 +29,15 @@ test plots. Advanced models, weather and Sentinel-2 are Semester 2.
 ## Commands
 ```bash
 uv sync                                          # install from uv.lock
-uv run pytest                                    # expect 58 passed, 2 skipped
+uv run pytest                                    # expect 70 passed, 2 skipped
 uv run ruff check . && uv run ruff format .      # lint + format (line length 100)
 uv run python scripts/inspect_archive.py         # M1: archive inventory
 uv run python scripts/audit_ground_truth.py      # M1: labels, dates, coverage
 uv run python scripts/build_image_manifest.py    # M2: manifest + plots table (~2 min)
 uv run python scripts/preview_plot_pairs.py      # M2: QC figures + band check (~30 s)
 uv run python scripts/extract_pleiades_features.py  # M3: satellite features (~2.5 min)
+uv run python scripts/extract_uav_features.py    # M3: UAV features (~15 min)
+uv run python scripts/feature_qc.py              # M3: feature charts + sanity tables
 ```
 On Windows, `uv` may be missing from the Bash tool's PATH; use `~/.local/bin/uv.exe` there.
 Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `uv.lock`.
@@ -60,11 +62,12 @@ Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `u
 | `src/agrifusion/imagery/preview.py` | QC sample selection, display stretch, `plot_figure` |
 | `src/agrifusion/features/indices.py` | Per-pixel indices (NDVI, NDRE, GNDVI, SAVI, GLI, NGRDI, ExG, VARI); zero denominator → NaN |
 | `src/agrifusion/features/stats.py` | `masked_stats`: statistics over valid, finite pixels |
-| `src/agrifusion/features/extract.py` | `pleiades_features`: one image → one feature row |
+| `src/agrifusion/features/extract.py` | `pleiades_features`, `uav_features`, `green_mask`: one image → one feature row |
+| `src/agrifusion/features/qc.py` | Seasonal medians, UAV–satellite date pairing, within-site correlations, QC charts |
 | `src/agrifusion/{models,evaluation,app}/` | Empty subpackages for M4–M6 |
 | `scripts/` | Thin CLI entry points, one per pipeline step; unimplemented ones raise `NotImplementedError` |
 | `app/streamlit_app.py` | Demo placeholder (M6) |
-| `tests/` | `test_archive.py`, `test_ground_truth.py`, `test_ids_and_dates.py`, `test_masks.py`, `test_preview.py` (M2), `test_spectral_indices.py`, `test_features.py` (M3), smoke test; 2 skipped placeholders for M4 |
+| `tests/` | `test_archive.py`, `test_ground_truth.py`, `test_ids_and_dates.py`, `test_masks.py`, `test_preview.py` (M2), `test_spectral_indices.py`, `test_features.py`, `test_feature_qc.py` (M3), smoke test; 2 skipped placeholders for M4 |
 
 ## Conventions
 - Logic goes in `src/agrifusion/` with unit tests; scripts only parse args, load config, call functions
@@ -98,6 +101,8 @@ Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `u
 - Use `model_ready` from `plots.parquet` / the manifest to select modelling plots (2,131).
 - Pléiades values are reflectance × 10,000 (checked). `paper_sum_*` features encode plot size, so
   site identity: never use them in LOLO models.
+- Scottsbluff UAV features are unreliable (colour cast; green cover 0.2–0.3 under a full canopy).
+  Report results with and without them; do not silently drop the site.
 
 ## Scientific rules (never break)
 - All records of a plot stay in one split. Leave-one-location-out is the primary evaluation;

@@ -42,7 +42,20 @@ One row per Pléiades plot image (14,562). Built by `scripts/extract_pleiades_fe
 | `low_valid` | `valid_pixel_fraction` below `masks.min_valid_pixel_fraction`; features are NaN |
 | `<band>_<stat>` | Reflectance statistic over valid pixels; band ∈ red, green, blue, nir, rededge, deepblue; stat ∈ mean, median, std, p10, p90 |
 | `<index>_<stat>` | Per-pixel index, then the same statistics; index ∈ ndvi, ndre, gndvi, savi, gli, ngrdi |
-| `paper_sum_<band>` | Sum of reflectance over valid pixels. **Encodes plot size; within-site replication only, not for LOLO models** |
+| `paper_sum_<layer>` | Sum over valid pixels of each band (reflectance) and index. **Encodes plot size; within-site replication only, not for LOLO models** |
+
+## `uav_features.parquet` (M3, `data/processed/features/`)
+One row per UAV plot image (7,281). Built by `scripts/extract_uav_features.py`.
+
+| Column(s) | Meaning |
+|---|---|
+| IDs, `color_mode` | As in the manifest (`RGB` or `RGBA`) |
+| `n_pixels`, `n_valid_pixels`, `valid_pixel_fraction`, `padding_fraction`, `low_valid` | Mask QC (valid = alpha > 0, or any RGB > 0 without alpha) |
+| `saturated_fraction` | Valid pixels with any channel at 255 |
+| `<layer>_<stat>` | layer ∈ red, green, blue (scaled 0–1), gli, ngrdi, exg, vari (clipped ±1); stat ∈ mean, median, std, p10, p90 |
+| `green_cover` | Share of valid pixels with ExG − ExR > 0 (crop and weeds) |
+| `exg_gradient` | Mean absolute neighbour difference of ExG (texture; depends on pixel size) |
+| `paper_sum_<layer>` | Sums for red, green, blue, gli, ngrdi. **Within-site replication only** |
 
 ## `plots.parquet` (M2, `data/interim/manifests/`)
 One row per ground-truth row with a complete plot key (2,275). All source columns are kept, plus

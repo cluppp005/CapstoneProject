@@ -61,10 +61,27 @@ def exg(red, green, blue):
     return 2 * safe_ratio(green, total) - safe_ratio(red, total) - safe_ratio(blue, total)
 
 
-def vari(red, green, blue):
-    """Visible atmospherically resistant index: (G - R) / (G + R - B)."""
+def vari(red, green, blue, clip: float | None = 1.0):
+    """Visible atmospherically resistant index: (G - R) / (G + R - B).
+
+    The denominator approaches zero on dark pixels, where VARI explodes (|VARI| up to 11 in this
+    dataset). Per-pixel values are clipped to [-clip, clip] unless `clip` is None.
+    """
     red, green, blue = (np.asarray(x, dtype=float) for x in (red, green, blue))
-    return safe_ratio(green - red, green + red - blue)
+    out = safe_ratio(green - red, green + red - blue)
+    return out if clip is None else np.clip(out, -clip, clip)
+
+
+def exgr(red, green, blue):
+    """Excess green minus excess red (Meyer & Neto 2008) on chromatic coordinates.
+
+    ExG - ExR = (2g - r - b) - (1.4r - g). Pixels with ExGR > 0 are classified as green
+    vegetation, with no threshold to tune.
+    """
+    red, green, blue = (np.asarray(x, dtype=float) for x in (red, green, blue))
+    total = red + green + blue
+    r, g, b = (safe_ratio(x, total) for x in (red, green, blue))
+    return (2 * g - r - b) - (1.4 * r - g)
 
 
 # Satellite indices: name -> (function, band names it takes, in order).
@@ -75,4 +92,12 @@ PLEIADES_INDICES = {
     "savi": (savi, ["NIR", "Red"]),
     "gli": (gli, ["Red", "Green", "Blue"]),
     "ngrdi": (ngrdi, ["Green", "Red"]),
+}
+
+# UAV indices on RGB scaled to 0-1.
+UAV_INDICES = {
+    "gli": (gli, ["R", "G", "B"]),
+    "ngrdi": (ngrdi, ["G", "R"]),
+    "exg": (exg, ["R", "G", "B"]),
+    "vari": (vari, ["R", "G", "B"]),
 }

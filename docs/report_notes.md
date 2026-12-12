@@ -123,34 +123,81 @@ the images are what we think they are before computing features.
 
 ---
 
-## M3: Image features (in progress)
+## M3: Image features
 
-**Agreed design (before implementation).**
-- One feature row per plot × modality × acquisition date, computed on valid pixels only; images
-  with fewer than 50% valid pixels get empty features and a flag instead of estimates.
-- Pléiades: per-band mean, median, standard deviation, 10th and 90th percentiles; indices NDVI,
-  NDRE, GNDVI, SAVI, GLI, NGRDI (the paper's six). No NDMI: there is no shortwave-infrared band.
-- UAV: per-channel statistics; indices GLI and NGRDI (the paper's) plus ExG and VARI; canopy cover
-  (share of plant vs soil pixels); a simple texture measure (spatial variability of greenness).
-- No normalisation across plots in M3; scaling is fitted later on training sites only, so feature
+**Objective.** Turn every plot image into a row of numeric features computed on real pixels only,
+ready for modelling.
+
+**Method.**
+- One feature row per plot × modality × acquisition date (14,562 Pléiades rows, 7,281 UAV rows),
+  using the M2 valid-pixel masks. Images with under 50% valid pixels would get empty features and
+  a flag; none did.
+- **Pléiades (60 features):** mean, median, standard deviation, 10th and 90th percentiles of the six
+  bands (as reflectance) and of six indices computed per pixel: NDVI, NDRE, GNDVI, SAVI, GLI and
+  NGRDI (the paper's set). No NDMI: there is no shortwave-infrared band.
+- **UAV (37 features):** the same statistics for R, G, B (scaled 0–1) and four colour indices
+  (GLI and NGRDI as in the paper, plus ExG and VARI); `green_cover`, the share of pixels classified
+  as green vegetation by ExG − ExR > 0 (Meyer & Neto, 2008); and `exg_gradient`, a simple texture
+  measure (mean absolute difference of ExG between neighbouring pixels).
+- No normalisation across plots: scaling is fitted later on training sites only, so feature
   extraction cannot leak test information.
+- A descriptive QC step (`scripts/feature_qc.py`) checks seasonal curves, agreement between UAV and
+  satellite on the same plots, and within-site correlation with yield. It was not used to choose
+  features.
 
 **Why per-band sums are kept out of the main feature set.** The paper also used the sum of each
-band over the plot. A sum equals the mean times the number of valid pixels, so it mixes crop
-appearance with plot size. Yield is already per acre, so plot size carries no yield information,
-but plot size differs between sites while being nearly constant within one. Within a site (the
-paper's setting) a sum behaves like the mean; across sites (our LOLO setting) it mainly identifies
-the site, a shortcut that fails on an unseen location. Sums are computed in a separate
-"paper replication" group for within-site comparison only.
+band and index over the plot. A sum equals the mean times the number of valid pixels, so it mixes
+crop appearance with plot size. Yield is already per acre, so plot size carries no yield
+information, but plot size differs between sites while being nearly constant within one. Within a
+site (the paper's setting) a sum behaves like the mean; across sites (our LOLO setting) it mainly
+identifies the site, a shortcut that fails on an unseen location. Sums are computed in a separate
+`paper_sum_` group (12 satellite, 5 UAV) for within-site replication only.
 
 **Why the reflectance scale matters only for SAVI.** Pléiades values are stored as integers,
 assumed to be reflectance × 10,000 (e.g. Red ≈ 500 → 5%, NIR ≈ 4,000 → 40%, typical of a green
 canopy). Ratio indices are unaffected by a common scale factor: NDVI = (4000 − 500)/(4000 + 500) =
 (0.40 − 0.05)/(0.40 + 0.05) = 0.78. SAVI = 1.5 (NIR − Red)/(NIR + Red + 0.5) contains a constant in
 reflectance units: with reflectance it gives 0.55, with raw values 1.17, because the soil
-correction vanishes. The scale is therefore checked over all images (values within 0–1 after
-division; low Red and high NIR over canopy) before SAVI is computed; if the check fails, SAVI is
-dropped rather than guessed.
+correction vanishes. The scale was therefore checked over all images before keeping SAVI.
+
+**Why green cover uses ExG − ExR and not a fixed threshold.** On a sample of 120 UAV images, a fixed
+ExG threshold separated nothing reliably: at Lincoln, plots with visible bare soil had 99% of pixels
+above ExG = 0.05, while at Scottsbluff almost no pixel was. The threshold measured each site's
+colour balance rather than its canopy. ExG − ExR > 0 needs no tuned threshold and, in a visual
+check, excluded soil and yellowed leaves better. It counts any green plant, weeds included, hence
+the name `green_cover`.
+
+**Results.**
+- All features are finite in every image; valid pixels per image are 75–100% (Pléiades) and
+  89–98% (UAV).
+- **Reflectance scale confirmed:** 0.005% of valid values exceed 1 after scaling; 99th-percentile
+  reflectance is 0.09–0.54 across bands. SAVI is kept.
+- **Seasonal curves are agronomically plausible.** Median satellite NDVI peaks at 0.78–0.86 in
+  July–early August at every site, then falls with senescence. Lincoln browns first (0.63 at 76
+  days after planting, 0.41 at 104), consistent with its drought; Scottsbluff, the only irrigated
+  site, stays green longest (0.70 at 128 days).
+- **UAV and satellite agree on the same plots** where image quality is good: Pearson r of plot GLI
+  at the nearest dates (within 5 days) is 0.79–0.92 at Lincoln, 0.56–0.72 at Ames and 0.65–0.68 at
+  Missouri Valley. This also re-confirms that the two image types are correctly paired.
+- **The yield signal follows the paper's site ranking.** Within-site Spearman correlation with
+  yield (best date) reaches about 0.6–0.7 at Lincoln and Missouri Valley, about 0.5 at Ames, and at
+  most 0.39 at Crawfordsville and 0.34 at Scottsbluff. The paper's within-site models ranked the
+  sites the same way, which suggests the features carry comparable information.
+
+**Problems found.**
+- **Scottsbluff UAV images are unreliable.** Their pink/grey colour cast (noted by the authors)
+  gives a median green cover of 0.21–0.32 and GLI of 0.04–0.05, against 0.78–0.99 and 0.13–0.22
+  elsewhere, while the satellite shows a full canopy. UAV–satellite agreement there is only
+  r = 0.13–0.51. The features are kept but flagged; results will be reported with and without them.
+- VARI explodes on dark pixels (|VARI| up to 11) and is clipped to [−1, 1] per pixel.
+- Saturation is rare (52 of 7,281 UAV images above 1% saturated pixels).
+
+**Limitations.**
+- `exg_gradient` depends on UAV pixel size, which differs between flights and sites, so it may
+  partly encode the site.
+- `green_cover` cannot tell maize from weeds, which matters at Lincoln (weed pressure).
+- The correlations above are descriptive, computed on all labelled plots of each site; they are
+  not model results and were not used for feature selection.
 
 ---
 
@@ -164,6 +211,10 @@ dropped rather than guessed.
 | Pléiades band means and NIR/Red over the season per site | `outputs/figures/image_qc_report/pleiades_band_check.csv` | Yes (numbers or chart) |
 | UAV image sequence of a low- and a high-yield plot | `scripts/preview_plot_pairs.py` (UAV row only) | Yes: needs a UAV-only figure |
 | UAV + satellite QC figures | `outputs/figures/image_qc_report/<site>/*.png` | **No** (Airbus) |
+| Seasonal curves: satellite NDVI, UAV green cover and GLI vs days after planting | `outputs/figures/feature_qc/season_curves.png` | Yes |
+| UAV vs satellite GLI on the same plots, per site | `outputs/figures/feature_qc/uav_vs_pleiades_gli.png` | Yes |
+| UAV green-vegetation masks, low- vs high-yield plot per site | `outputs/figures/feature_qc/uav_green_mask_examples.png` | Yes (UAV only) |
+| Within-site feature–yield correlations (table) | `outputs/metrics/feature_yield_spearman.csv` | Yes |
 | Pipeline diagram (archive → manifest → features → models → demo) | to be drawn | Yes |
 
 ## References
@@ -172,3 +223,8 @@ dropped rather than guessed.
 2. Shrestha, N. et al. (2025). Plot-level satellite imagery can substitute for UAVs in assessing
    maize phenotypes across multistate field trials. *Plants, People, Planet* 7:1011–1026.
    https://doi.org/10.1002/ppp3.10613
+3. Meyer, G. E. & Neto, J. C. (2008). Verification of color vegetation indices for automated crop
+   imaging applications. *Computers and Electronics in Agriculture* 63(2):282–293.
+   https://doi.org/10.1016/j.compag.2008.03.009
+4. Huete, A. R. (1988). A soil-adjusted vegetation index (SAVI). *Remote Sensing of Environment*
+   25(3):295–309. https://doi.org/10.1016/0034-4257(88)90106-X

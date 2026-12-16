@@ -2,6 +2,10 @@
 
 | Date | Decision | Rationale | Owner |
 |---|---|---|---|
+| 2026-12-16 | Plots with solar panels stay in the dataset; the demo flags them | Found after the split was frozen and results were seen; 8 of 489 Scottsbluff plots. Removing them now would change the test set after the fact | Team |
+| 2026-12-16 | The demo runs only on the team's laptops, from one self-contained bundle (`data/processed/demo/`, never committed) | Satellite renderings are © Airbus and permission is pending; a 42 MB folder spares the second laptop the 3.2 GB zip | Team |
+| 2026-12-16 | Demo plots: 20 per site at evenly spaced yield quantiles (5–95%) | Fixed rule across low to high yield, so no hand-picked good examples; ranks still use every plot of the site | Team |
+| 2026-12-16 | The demo shows bu/acre and the predicted rank within the site; measured yield appears only after predicting | Ranking is what the model can do at a new site; bu/acre alone would mislead (Lincoln is about 61 too high) | Team |
 | 2026-12-16 | Claims for the report: no evidence that fusion ranks plots better than satellite alone; images alone do not beat hybrid identity | Paired bootstrap: fused − satellite r = 0.01 (95% −0.03 to 0.04); fused − hybrid only = −0.10 (−0.16 to −0.02) on all sites, 0.02 (−0.05 to 0.09) without Scottsbluff | Team |
 | 2026-12-16 | Added a hybrid-only baseline and images + hybrid, after the core run | Every hybrid was grown at every site, so identity alone is a strong competitor and the honest reference for the value of images. Does not change the selected demo model | Team |
 | 2026-12-16 | Compare with the paper's cross-site result using all five sites (mean r² 0.20), not the 0.30 without Scottsbluff | Dropping our worst site while the paper keeps it would flatter our result; the setups still differ (four pooled training sites vs one) | Team |

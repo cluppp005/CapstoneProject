@@ -1,0 +1,8 @@
+# Offline demo bundle (M6), built by scripts/build_demo_bundle.py.
+# The bundle holds renderings of Airbus satellite images: local use only, never commit or publish.
+out_dir: data/processed/demo
+plots_per_location: 20          # evenly spaced yield quantiles (5% to 95%) within each site
+image_height: 600               # satellite crops (11-27 px) are enlarged to at least this height
+satellite_views:
+  true_color: {bands: [Red, Green, Blue], linked: true}     # one stretch: keeps colour balance
+  false_color: {bands: [NIR, Red, Green], linked: false}    # healthy canopy appears red

@@ -218,3 +218,9 @@ _Resolved in M4: irrigation and plot length are excluded from LOLO features (sit
 nitrogen is kept as a context column for an M5 ablation (see `docs/decisions.md`)._
 
 1. **Airbus rights**: `Satellite/FieldLevelImages` is © Airbus DS (2022); see `data_license_notes.md`.
+2. **Solar panels in plots (found in M6).** At least 8 modelling plots at Scottsbluff have a solar
+   panel standing in them (`solar_panel_plots` in `configs/dataset_maize_dryad.yaml`). They were found
+   with a rough colour scan of the latest UAV image of every modelling plot, then checked by eye; no
+   other site showed any, but the scan can miss some. The paper removed plots with panels: its image
+   counts are 58 plots lower than the archive's. The 8 plots are 1.6% of Scottsbluff and remain in
+   the frozen dataset and the M5 results. Semester 2: find all of them and rerun without them.

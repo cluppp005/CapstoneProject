@@ -56,6 +56,7 @@ uv run python scripts/inspect_archive.py        # verifies the archive and write
 | Hybrid baseline | `uv run python scripts/run_hybrid_baseline.py` | M5 |
 | Paper replication | `uv run python scripts/replicate_paper.py` | M5 |
 | Error analysis and model card | `uv run python scripts/error_analysis.py` | M5 |
+| Demo bundle | `uv run python scripts/build_demo_bundle.py` | M6 |
 | Demo | `uv run python scripts/run_demo.py` | M6–M7 |
 
 ## Repository layout

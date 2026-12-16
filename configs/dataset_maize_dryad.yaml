@@ -51,3 +51,16 @@ locations: []
 
 rights:
   satellite_notice: "Satellite/FieldLevelImages (c) Airbus DS (2022). Do not redistribute."
+
+# Plots with a solar panel standing in them, seen in the latest UAV image on or before 2022-08-12
+# (colour scan of all modelling plots, then checked by eye; the list may be incomplete). The plots
+# stay in the dataset; the demo shows a warning. See docs/dataset_audit.md, open issues.
+solar_panel_plots:
+  - Scottsbluff-n150-22-14
+  - Scottsbluff-n225-22-23
+  - Scottsbluff-n75-21-4
+  - Scottsbluff-n75-22-4
+  - Scottsbluff-n75-24-1
+  - Scottsbluff-n75-25-1
+  - Scottsbluff-n75-26-1
+  - Scottsbluff-n75-27-1

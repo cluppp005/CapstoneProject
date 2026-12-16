@@ -13,7 +13,7 @@ test plots. Advanced models, weather and Sentinel-2 are Semester 2.
   dataset (`ml_dataset.parquet`, cut-offs 12 Aug and 28 Jul 2022) and frozen splits
   (`data/splits/`, hashes in `docs/evaluation_protocol.md`). Selected/demo model = Ridge
   (fused, 12 Aug) in `outputs/models/demo/`; card in `outputs/model_cards/demo_model.md`.
-  **Next: M6, the Streamlit demo.**
+  **M6 in progress:** the demo bundle is done; next is the Streamlit app that reads it.
 - Claims to keep honest: fused ≈ satellite-only in ranking, images alone do not beat the hybrid-only
   baseline, and bu/acre at an unseen site is no better than the training median. The demo must say
   so.
@@ -35,7 +35,7 @@ test plots. Advanced models, weather and Sentinel-2 are Semester 2.
 ## Commands
 ```bash
 uv sync                                          # install from uv.lock
-uv run pytest                                    # expect 141 passed
+uv run pytest                                    # expect 150 passed
 uv run ruff check . && uv run ruff format .      # lint + format (line length 100)
 uv run python scripts/inspect_archive.py         # M1: archive inventory
 uv run python scripts/audit_ground_truth.py      # M1: labels, dates, coverage
@@ -51,6 +51,7 @@ uv run python scripts/evaluate.py                # M5: metrics from saved predic
 uv run python scripts/run_hybrid_baseline.py     # M5: hybrid-only and images + hybrid
 uv run python scripts/replicate_paper.py         # M5: paper's within-site result
 uv run python scripts/error_analysis.py          # M5: intervals, figures, model card (run last)
+uv run python scripts/build_demo_bundle.py       # M6: images, features, models for the demo (s)
 ```
 On Windows, `uv` may be missing from the Bash tool's PATH; use `~/.local/bin/uv.exe` there.
 Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `uv.lock`.
@@ -85,10 +86,10 @@ Add dependencies with `uv add <pkg>` (never edit versions by hand) and commit `u
 | `src/agrifusion/evaluation/hybrid.py` | `hybrid_effect`, `out_of_site_effect`, `run_lolo_hybrid` |
 | `src/agrifusion/evaluation/replication.py` | `paper_features`, `run_within_site`, `squared_r` |
 | `src/agrifusion/evaluation/analysis.py` | `bootstrap_site_mean_r`, `partial_r`, `level_and_spread_error`, M5 figures |
-| `src/agrifusion/app/` | Empty subpackage for M6 |
+| `src/agrifusion/app/bundle.py` | Demo bundle: image rendering, `write_manifest`, `DemoBundle` (`predict`, `reveal`, `result`) |
 | `scripts/` | Thin CLI entry points, one per pipeline step; unimplemented ones raise `NotImplementedError` |
 | `app/streamlit_app.py` | Demo placeholder (M6) |
-| `tests/` | `test_archive.py`, `test_ground_truth.py`, `test_ids_and_dates.py`, `test_masks.py`, `test_preview.py` (M2), `test_spectral_indices.py`, `test_features.py`, `test_feature_qc.py` (M3), `test_splits.py`, `test_no_future_features.py` (M4), `test_metrics.py`, `test_cv.py`, `test_hybrid_and_analysis.py` (M5), smoke test |
+| `tests/` | `test_archive.py`, `test_ground_truth.py`, `test_ids_and_dates.py`, `test_masks.py`, `test_preview.py` (M2), `test_spectral_indices.py`, `test_features.py`, `test_feature_qc.py` (M3), `test_splits.py`, `test_no_future_features.py` (M4), `test_metrics.py`, `test_cv.py`, `test_hybrid_and_analysis.py` (M5), `test_demo_bundle.py` (M6), smoke test |
 
 ## Conventions
 - Logic goes in `src/agrifusion/` with unit tests; scripts only parse args, load config, call functions

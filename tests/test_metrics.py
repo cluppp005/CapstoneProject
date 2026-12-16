@@ -107,8 +107,11 @@ def test_real_metrics_regenerate_from_saved_predictions():
     if saved["source_sha256"] != hashlib.sha256(pred_path.read_bytes()).hexdigest():
         pytest.skip("metrics.json is from an older predictions file; rerun scripts/evaluate.py")
     preds = pd.read_parquet(pred_path)
-    check_predictions(preds, within=["site_set", "cutoff"], across=["modality", "model"])
-    fresh = metrics_table(preds, by=["site_set", "cutoff", "modality", "model"])
+    if "variant" not in preds.columns:
+        preds["variant"] = "latest"
+    run = ["site_set", "cutoff", "modality", "model", "variant"]
+    check_predictions(preds, within=run[:2], across=run[2:])
+    fresh = metrics_table(preds, by=run)
     pd.testing.assert_frame_equal(
         fresh.reset_index(drop=True),
         pd.DataFrame(saved["records"])[fresh.columns].astype(fresh.dtypes.to_dict()),

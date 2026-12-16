@@ -32,6 +32,29 @@ models:
   naive_median: {}
   ridge:
     alpha: [0.1, 1.0, 10.0, 100.0, 1000.0]
+  random_forest:                    # 6 settings
+    n_estimators: [300]
+    min_samples_leaf: [1, 5, 20]
+    max_features: [0.33, 1.0]
+  xgboost:                          # 8 settings
+    n_estimators: [200, 500]
+    max_depth: [2, 4]
+    learning_rate: [0.03, 0.1]
+    subsample: [0.8]
+    colsample_bytree: [0.8]
+
+# Ablations and the demo model use the "selected" model: the one with the lowest mean inner
+# (tuning) RMSE over the outer folds for select_on below. Test scores are never used to choose.
+selection:
+  select_on: {site_set: all, cutoff: primary, modality: [uav, pleiades]}
+  exclude_models: [naive_mean, naive_median]   # no inner score
+ablations:                          # run with the selected model, primary cut-off, site set "all"
+  summary:                          # add mean-over-images and first-to-latest change columns
+    feature_groups: ["{prefix}_summary"]
+  nitrogen:                         # add the nitrogen rate (known at planting)
+    context_columns: [poundsOfNitrogenPerAcre]
+demo_model:
+  out_dir: outputs/models/demo      # one fitted model per outer LOLO fold (never committed)
 
 # Which runs train_baselines.py performs. feature_groups: names from ml_dataset_features.json, by
 # modality key ({prefix} = the modality's prefix in configs/ml_dataset.yaml).
@@ -42,3 +65,15 @@ runs:
 
 metrics: [mae, rmse, r2, pearson_r2, spearman_r, bias]  # see evaluation/metrics.py
 report_per_location: true
+
+# Hybrid baseline (scripts/run_hybrid_baseline.py): primary cut-off, both site sets.
+hybrid_baseline:
+  alpha: [0.1, 1.0, 10.0, 100.0, 1000.0]   # same grid as ridge above
+
+# Within-site replication of Shrestha et al. (2025) (scripts/replicate_paper.py).
+paper_replication:
+  n_timepoints: 3
+  params: {n_estimators: 500, n_jobs: -1}
+  published_r2:                     # squared Pearson r, see docs/evaluation_protocol.md
+    pleiades: {Lincoln: 0.51, MOValley: 0.48, Ames: 0.36, Crawfordsville: 0.17, Scottsbluff: 0.16}
+    uav: {Lincoln: 0.45, MOValley: 0.45, Ames: 0.46, Crawfordsville: 0.16, Scottsbluff: 0.15}

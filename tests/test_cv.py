@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from agrifusion.evaluation.cv import fit_tuned, run_lolo
+from agrifusion.evaluation.cv import fit_tuned, run_lolo, select_by_inner_score
 from agrifusion.evaluation.splits import exclude_locations, lolo_folds
 from agrifusion.models.registry import MODEL_NAMES, make_pipeline
 
@@ -132,3 +132,37 @@ def test_every_registered_model_fits(data, name):
     assert model.predict(data[FEATURES].to_numpy()[:3]).shape == (3,)
     with pytest.raises(ValueError, match="unknown model"):
         make_pipeline("magic")
+
+
+def _scored(inner, test_error):
+    """Predictions of two models over two folds with given inner RMSE and test error."""
+    rows = []
+    for model in ("m1", "m2"):
+        for fold in (0, 1):
+            for i in range(3):
+                rows.append(
+                    {
+                        "model": model,
+                        "fold": fold,
+                        "plot_id": f"{fold}-{i}",
+                        "inner_rmse": inner[model][fold],
+                        "y_true": 100.0,
+                        "y_pred": 100.0 + test_error[model],
+                    }
+                )
+    return pd.DataFrame(rows)
+
+
+def test_selection_uses_inner_scores_never_test_scores():
+    # m1 tunes better but tests worse: selection must still pick m1.
+    preds = _scored({"m1": [10.0, 12.0], "m2": [20.0, 22.0]}, {"m1": 50.0, "m2": 0.0})
+    chosen, scores = select_by_inner_score(preds)
+    assert chosen == "m1"
+    assert scores.to_dict() == {"m1": 11.0, "m2": 21.0}
+    assert select_by_inner_score(preds, exclude_models=["m1"])[0] == "m2"
+
+
+def test_selection_rejects_models_without_inner_score():
+    preds = _scored({"m1": [10.0, float("nan")], "m2": [20.0, 22.0]}, {"m1": 0.0, "m2": 0.0})
+    with pytest.raises(ValueError, match="no inner score"):
+        select_by_inner_score(preds)

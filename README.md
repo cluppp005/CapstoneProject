@@ -53,6 +53,9 @@ uv run python scripts/inspect_archive.py        # verifies the archive and write
 | ML dataset | `uv run python scripts/build_ml_dataset.py` | M4 |
 | Baselines | `uv run python scripts/train_baselines.py` | M5 |
 | Evaluation | `uv run python scripts/evaluate.py` | M5 |
+| Hybrid baseline | `uv run python scripts/run_hybrid_baseline.py` | M5 |
+| Paper replication | `uv run python scripts/replicate_paper.py` | M5 |
+| Error analysis and model card | `uv run python scripts/error_analysis.py` | M5 |
 | Demo | `uv run python scripts/run_demo.py` | M6–M7 |
 
 ## Repository layout
@@ -69,6 +72,7 @@ tests/          pytest suite (IDs/dates, masks, indices, splits, leakage)
 ```
 
 ## Current status
-Milestones **M0–M4** done (repository, dataset audit, plot-to-image manifest, image features,
-ML dataset and frozen leave-one-location-out split). Next: **M5**, baseline models. See [docs/decisions.md](docs/decisions.md) for the
+Milestones **M0–M5** done (repository, dataset audit, plot-to-image manifest, image features,
+ML dataset and frozen leave-one-location-out split, baseline models and error analysis).
+Next: **M6**, the Streamlit demo. See [docs/decisions.md](docs/decisions.md) for the
 decision log.

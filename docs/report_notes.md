@@ -288,6 +288,85 @@ site's level right, so results will be reported per site as well as pooled.
 
 ---
 
+## M5: Baseline models and modality comparison
+
+**Objective.** Measure how well yield can be predicted at a site the model has never seen, and
+whether UAV images, satellite images or both do it best.
+
+**Method.**
+- Naive mean and median, Ridge, Random Forest and XGBoost were trained on UAV, satellite and
+  combined features under leave-one-location-out, at both cut-offs, with and without Scottsbluff.
+- Settings were tuned by holding out each training site in turn. The test site was used once.
+- The model for the demo was chosen by tuning error alone: Ridge 41.4, XGBoost 43.8, Random Forest
+  44.7 bu/acre. It is Ridge on combined features at the 12 August cut-off.
+- Two references were added. A **hybrid-only baseline** predicts each plot from how its hybrid did,
+  relative to the site mean, at the training sites. A **replication** repeats the source paper's
+  within-site experiment with its own features, Random Forest and folds by hybrid.
+- 95% intervals come from 2,000 bootstrap resamples of hybrids, paired between models.
+
+**Why two kinds of metric.** RMSE asks whether the predicted bu/acre is right. Pearson r within a
+site asks whether plots are ranked correctly, which is what selecting hybrids needs. An unseen
+site's overall yield level cannot be learned from the other sites, so the two can disagree sharply.
+
+**Results: validation.** The replication matches the paper closely (squared Pearson r, ours /
+published), so the pipeline and features are sound:
+
+| Site | Satellite | UAV |
+|---|---|---|
+| Lincoln | 0.51 / 0.51 | 0.42 / 0.45 |
+| Missouri Valley | 0.44 / 0.48 | 0.44 / 0.45 |
+| Ames | 0.40 / 0.36 | 0.46 / 0.46 |
+| Crawfordsville | 0.20 / 0.17 | 0.15 / 0.16 |
+| Scottsbluff | 0.14 / 0.16 | 0.14 / 0.15 |
+
+**Results: unseen sites** (12 August cut-off, site means; r with 95% interval, RMSE in bu/acre):
+
+| Model | r, all sites | RMSE | r, without Scottsbluff | RMSE |
+|---|---|---|---|---|
+| Training median | undefined | 52.2 | undefined | 62.5 |
+| Ridge, UAV | 0.26 (0.21–0.32) | 84.0 | 0.38 (0.32–0.44) | 61.6 |
+| Ridge, satellite | 0.34 (0.27–0.40) | 39.0 | 0.50 (0.44–0.55) | 45.0 |
+| Ridge, UAV + satellite (selected) | 0.35 (0.28–0.40) | 52.0 | 0.50 (0.43–0.55) | 36.6 |
+| Hybrid only, no images | 0.45 (0.34–0.52) | 56.3 | 0.48 (0.38–0.56) | 66.5 |
+| Ridge, UAV + satellite + hybrid | 0.45 (0.37–0.51) | 44.7 | 0.48 (0.40–0.55) | 45.3 |
+
+- **Images rank plots at unseen sites**, but unevenly: r = 0.61 at Lincoln, 0.56 at Missouri Valley,
+  0.54 at Ames, and no useful ranking at Crawfordsville (0.10) or Scottsbluff (−0.08).
+- **Combining images did not improve ranking over satellite alone:** difference in r 0.01 (−0.03 to
+  0.04). It did improve on UAV alone: 0.08 (0.05 to 0.11).
+- **Images alone do not beat knowing the hybrid.** With all sites the hybrid-only baseline ranks
+  better (difference 0.10, 0.02 to 0.16); without Scottsbluff the two are level.
+- **The images still carry information the hybrid does not.** After removing the hybrid effect, the
+  selected model's predictions correlate with yield at r = 0.57 at Lincoln, 0.51 at Ames and 0.40 at
+  Missouri Valley, but about zero at the other two sites. Adding the hybrid score to the combined
+  Ridge model did not turn this into a better average than hybrid only (difference 0.00).
+- **Absolute yield is not usable at a new site.** The selected model's RMSE (52.0) is no better than
+  predicting the training median (52.2). At Lincoln and Missouri Valley 90% and 86% of the squared
+  error is a shift of the whole site (+61 and −51 bu/acre). Without that shift, RMSE is about 20.
+- **Against published transfer:** mean squared r over the five unseen sites is 0.20. The paper's
+  median for training on one site and testing on another was 0.04 (best 0.33–0.39). The setups
+  differ, so this is context and not a like-for-like comparison.
+- **Negative results:** adding season summary features (r 0.32) or nitrogen rate (r 0.30) made the
+  selected model worse. The tree models did not beat Ridge on tuning error.
+
+**Problems found.**
+- Pooled correlations mislead. The naive mean has pooled r = −0.84, because leaving out the lowest
+  site raises its prediction; squared, this looks like a good 0.71. Signed r per site is reported.
+- At Scottsbluff the model misses the nitrogen response: under-prediction grows from the lowest to
+  the highest nitrogen rate (`residuals_by_nitrogen.png`).
+- Ridge's tuned penalty ranges from 1 to 1,000 between folds, a sign that four training sites are few
+  for tuning.
+
+**Limitations.**
+- Five sites in one season. The intervals cover variation between hybrids, not between sites.
+- The hybrid baseline works because all hybrids were already tested elsewhere. It cannot rank a new
+  hybrid, while an image model can; that case was not tested across sites here.
+- The hybrid baseline and the error analysis were added after the first test results were seen. They
+  did not change the selected model.
+- The Random Forest settings in the replication are ours; our notes do not record the paper's.
+
+---
+
 ## Figures and tables for the report
 
 | Candidate | Produced by | Shareable? |
@@ -304,6 +383,12 @@ site's level right, so results will be reported per site as well as pooled.
 | Within-site feature–yield correlations (table) | `outputs/metrics/feature_yield_spearman.csv` | Yes |
 | Images used per site and cut-off (date and days after planting) | `outputs/metrics/ml_dataset_sources.csv` | Yes |
 | Leave-one-location-out and genotype fold sizes | `data/splits/split_manifest.json` | Yes |
+| Observed vs predicted yield per held-out site | `outputs/figures/m5/observed_vs_predicted.png` | Yes |
+| Ranking by input type with intervals, including hybrid only | `outputs/figures/m5/site_mean_r.png` | Yes |
+| Residuals by nitrogen rate and site | `outputs/figures/m5/residuals_by_nitrogen.png` | Yes |
+| Full model comparison | `outputs/metrics/model_comparison.csv` | Yes |
+| Replication vs published values | `outputs/metrics/paper_replication.csv` | Yes |
+| Site-level vs within-site error | `outputs/metrics/error_decomposition.csv` | Yes |
 | Pipeline diagram (archive → manifest → features → models → demo) | to be drawn | Yes |
 
 ## References

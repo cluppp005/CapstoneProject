@@ -107,3 +107,22 @@ def run_lolo(
         preds.append(out)
         models[int(k)] = model
     return pd.concat(preds, ignore_index=True)[PREDICTION_COLUMNS], models
+
+
+def select_by_inner_score(
+    predictions: pd.DataFrame, exclude_models: list[str] | tuple[str, ...] = ()
+) -> tuple[str, pd.Series]:
+    """Model with the lowest mean inner RMSE over outer folds. Uses only `inner_rmse`.
+
+    `predictions` must hold the runs to choose from (one site set, cut-off, modality and variant).
+    Test-set columns (`y_true`, `y_pred`) are never read. Returns the model name and the mean
+    inner RMSE of every candidate.
+    """
+    cands = predictions[~predictions["model"].isin(exclude_models)]
+    per_fold = cands.groupby(["model", "fold"])["inner_rmse"].first()
+    if per_fold.isna().any():
+        raise ValueError(f"no inner score for {sorted(per_fold[per_fold.isna()].index)}")
+    if cands.groupby(["model", "fold"]).ngroups == 0:
+        raise ValueError("no candidate models")
+    scores = per_fold.groupby(level="model").mean().sort_values()
+    return str(scores.index[0]), scores

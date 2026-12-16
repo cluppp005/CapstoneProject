@@ -28,7 +28,7 @@ import yaml
 
 from agrifusion.evaluation.metrics import check_predictions, metrics_table
 
-RUN = ["site_set", "cutoff", "modality", "model"]
+RUN = ["site_set", "cutoff", "modality", "model", "variant"]
 NOTES = {
     "r2": "scikit-learn coefficient of determination (can be negative)",
     "pearson_r": "Pearson r; check its sign, squaring hides a negative correlation",
@@ -57,7 +57,9 @@ def main() -> None:
     if not path.is_file():
         sys.exit(f"Missing {path}. Run scripts/train_baselines.py first.")
     preds = pd.read_parquet(path)
-    check_predictions(preds, within=["site_set", "cutoff"], across=["modality", "model"])
+    if "variant" not in preds.columns:  # predictions from before ablations existed
+        preds["variant"] = "latest"
+    check_predictions(preds, within=["site_set", "cutoff"], across=["modality", "model", "variant"])
 
     table = metrics_table(preds, by=RUN)
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -71,20 +73,28 @@ def main() -> None:
     }
     (args.out_dir / "metrics.json").write_text(json.dumps(payload, indent=2) + "\n", "utf-8")
 
-    wide = table.pivot_table(
-        index=RUN, columns="location", values=["rmse", "pearson_r", "pearson_r2"], dropna=False
-    )
+    # pivot (not pivot_table): one cell per existing run, no invented combinations.
+    wide = table.pivot(index=RUN, columns="location", values=["rmse", "pearson_r", "pearson_r2"])
     wide.columns = [f"{metric}__{loc}" for metric, loc in wide.columns]
     wide.reset_index().to_csv(args.out_dir / "model_comparison.csv", index=False)
 
-    for (site_set, cutoff), grp in table.groupby(["site_set", "cutoff"], sort=False):
+    core = table[table["variant"] == "latest"]
+    for (site_set, cutoff), grp in core.groupby(["site_set", "cutoff"], sort=False):
         print(f"\n== {site_set}, cut-off {cutoff} ==")
         for metric, digits in (("rmse", 1), ("pearson_r", 2)):
-            piv = grp.pivot_table(
-                index=["modality", "model"], columns="location", values=metric, dropna=False
-            )
+            piv = grp.pivot(index=["modality", "model"], columns="location", values=metric)
             print(f"-- {metric}")
             print(piv.round(digits).to_string())
+
+    site_means = table[table["location"] == "SITE_MEAN"]
+    ablated = site_means[site_means["variant"] != "latest"]
+    if len(ablated):
+        keys = ablated[["site_set", "cutoff", "model"]].drop_duplicates()
+        ab = site_means.merge(keys, on=["site_set", "cutoff", "model"])
+        print("\n== Ablations: site means of the selected model (primary cut-off, all sites) ==")
+        for metric, digits in (("rmse", 1), ("pearson_r", 3)):
+            print(f"-- {metric}")
+            print(ab.pivot(index="modality", columns="variant", values=metric).round(digits))
     print(f"\nMetrics -> {args.out_dir / 'metrics.csv'}")
 
 

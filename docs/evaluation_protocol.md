@@ -63,9 +63,26 @@ Expect low LOLO scores; any clear gain over the paper's one-site-to-one-site tra
 - Metric rows per run: each location, `SITE_MEAN` (unweighted mean of the per-location metrics)
   and `ALL` (pooled). Pooled correlations mix site levels and can mislead: under LOLO the naive
   mean has pooled Pearson r = −0.84, whose square (0.71) looks good. Always read the sign.
+- **Selection, ablations, demo model** (`scripts/train_baselines.py`): the model with the lowest
+  mean inner RMSE on fused features, primary cut-off, all sites is "selected" (test scores are
+  never read; `select_by_inner_score`). Ablations rerun it with extra columns (`variant` =
+  `summary` or `nitrogen`). It is then refitted, checked to reproduce its saved predictions
+  exactly, and its fitted model per outer fold is saved with `model_info.json`. The demo predicts
+  a plot only with the fold model whose `test_location` is that plot's site.
 - Leakage tests (`tests/test_cv.py`): replacing a held-out site's yields with an absurd value
   leaves its predictions unchanged; changing its features leaves its fold's fitted model
   unchanged; the naive mean equals the mean of the training sites only.
+
+## Reference baselines and uncertainty (M5)
+- **Hybrid baseline** (`scripts/run_hybrid_baseline.py`): a hybrid's yield relative to the site mean,
+  averaged over the training sites. `hybrid_mean` uses nothing else; `ridge_hybrid` adds it to the
+  image features. For training rows it is computed without the row's own site, also inside tuning,
+  because otherwise the feature would contain the row's own yield.
+- **Paper replication** (`scripts/replicate_paper.py`): the paper's features (mean, median, sum; TP1–3
+  side by side), Random Forest with 500 trees, the frozen genotype folds within each site.
+- **Intervals** (`scripts/error_analysis.py`): 2,000 bootstrap draws of whole hybrids, the same draw
+  for every run, so differences are paired. Models are not refitted and sites are not resampled:
+  the intervals describe these five sites, not new ones.
 
 ## Frozen split
 Frozen on 2026-12-12 by `uv run python scripts/build_splits.py` (code:

@@ -123,6 +123,10 @@ class DemoBundle:
     def locations(self) -> list[str]:
         return sorted(self.plots["location"].unique())
 
+    @property
+    def n_modelling_plots(self) -> int:
+        return len(self._features)
+
     def plot_ids(self, location: str) -> list[str]:
         """Selectable plots of a site in plot order, so the list does not hint at the yield."""
         sub = self.plots[self.plots["location"] == location]
@@ -179,6 +183,12 @@ class DemoBundle:
         truth = pd.read_parquet(self.root / "ground_truth.parquet").set_index("plot_id")
         site = truth.loc[truth["location"] == truth.loc[plot_id, "location"], "yield_measured"]
         return Truth(float(site.loc[plot_id]), descending_rank(site, plot_id), len(site))
+
+    def reveal_site(self, location: str) -> pd.DataFrame:
+        """Predicted and measured yield of every plot of a site. Call only after predicting."""
+        truth = pd.read_parquet(self.root / "ground_truth.parquet").set_index("plot_id")
+        pred = self.predict_site(location)
+        return pd.DataFrame({"y_pred": pred, "y_true": truth.loc[pred.index, "yield_measured"]})
 
     def result(self, name: str) -> pd.DataFrame:
         return pd.read_csv(self.root / "results" / f"{name}.csv")

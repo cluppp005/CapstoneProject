@@ -1,0 +1,15 @@
+# The demo shows renderings of Airbus satellite images: serve this computer only.
+[server]
+address = "localhost"
+
+# Hides the "Deploy" button, which would publish the app.
+[client]
+toolbarMode = "minimal"
+
+# No usage statistics: the demo works without internet.
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#257de0"

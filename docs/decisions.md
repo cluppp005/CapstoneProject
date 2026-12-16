@@ -2,6 +2,7 @@
 
 | Date | Decision | Rationale | Owner |
 |---|---|---|---|
+| 2026-12-16 | The demo labels each site's ranking by its measured test r: 0.4 or more "informative", 0.2 to 0.4 "weak", below 0.2 "does not work" | A viewer needs to know when not to trust a prediction. The thresholds are ours, for wording only, and no result depends on them | Team |
 | 2026-12-16 | Plots with solar panels stay in the dataset; the demo flags them | Found after the split was frozen and results were seen; 8 of 489 Scottsbluff plots. Removing them now would change the test set after the fact | Team |
 | 2026-12-16 | The demo runs only on the team's laptops, from one self-contained bundle (`data/processed/demo/`, never committed) | Satellite renderings are © Airbus and permission is pending; a 42 MB folder spares the second laptop the 3.2 GB zip | Team |
 | 2026-12-16 | Demo plots: 20 per site at evenly spaced yield quantiles (5–95%) | Fixed rule across low to high yield, so no hand-picked good examples; ranks still use every plot of the site | Team |

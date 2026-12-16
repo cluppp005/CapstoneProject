@@ -367,6 +367,53 @@ published), so the pipeline and features are sound:
 
 ---
 
+## M6: Offline demo
+
+**Objective.** Let someone pick a plot from a held-out site, see its images, get a real prediction,
+and only then compare it with the measured yield, without giving a better impression than the
+results allow.
+
+**Method.**
+- A Streamlit app with two pages. **Plot explorer** shows the drone image and two satellite views,
+  predicts on request, and reveals the measured yield on a second click. **Model comparison** shows
+  the M5 results by input type, with intervals.
+- The app reads one self-contained folder (42 MB) with images, features, the five saved models and
+  the result tables. Every file is checked against its SHA-256 when the app starts.
+- Each prediction comes from the model that never saw that plot's site. The measured yields are in a
+  separate file that the prediction code does not read.
+- The 100 plots were chosen by a fixed rule: 20 per site, evenly spread over that site's yield range
+  (5th to 95th percentile). Ranks are computed over all 2,131 modelling plots.
+
+**Design choices that follow from M5.**
+- The app shows a **rank within the site** next to bu/acre, because ranking is what transfers to an
+  unseen site.
+- It says when not to trust a prediction: the ranking is labelled "does not work" at Crawfordsville
+  (r = 0.10) and Scottsbluff (r = −0.08), and images with a colour cast or a solar panel are flagged.
+- The hybrid-only baseline is shown beside the image models, although it matches or beats them.
+
+**Results.**
+- Building the folder recomputes all 2,131 predictions and checks that they match those from M5.
+- The app made no external requests in a browser test and accepts connections from its own computer
+  only.
+- In a clean copy of the repository with only the demo folder added, the app ran and the tests
+  passed (6 tests that need the full data are skipped).
+- Examples show why one number is not enough. At Lincoln, plot `hybrids-3-2` is ranked 103rd of 504
+  and was 98th, but its yield is 55 bu/acre too high. At Crawfordsville, plot `4353-12-44` has an
+  error of 0 bu/acre, but is ranked 378th of 488 and was 48th. Both were picked by hand.
+
+**Problems found.** Looking at the images for the demo revealed solar panels in at least 8
+Scottsbluff plots. They stay in the dataset, because removing them after seeing the results would
+change the frozen test set. See open issue 2 in `docs/dataset_audit.md`.
+
+**Limitations.**
+- The label on each site's ranking comes from our own test there. At a truly new site nobody would
+  know in advance whether the ranking works.
+- The image features are extracted beforehand; the app does not accept new images.
+- The demo cannot be put online or shown in the report with satellite images until Airbus permission
+  is confirmed.
+
+---
+
 ## Figures and tables for the report
 
 | Candidate | Produced by | Shareable? |
@@ -389,6 +436,8 @@ published), so the pipeline and features are sound:
 | Full model comparison | `outputs/metrics/model_comparison.csv` | Yes |
 | Replication vs published values | `outputs/metrics/paper_replication.csv` | Yes |
 | Site-level vs within-site error | `outputs/metrics/error_decomposition.csv` | Yes |
+| Demo, Model comparison page | screenshot of the app | Yes |
+| Demo, Plot explorer page | screenshot of the app | **No** (Airbus) |
 | Pipeline diagram (archive → manifest → features → models → demo) | to be drawn | Yes |
 
 ## References

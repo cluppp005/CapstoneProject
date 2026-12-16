@@ -73,7 +73,8 @@ tests/          pytest suite (IDs/dates, masks, indices, splits, leakage)
 ```
 
 ## Current status
-Milestones **M0–M5** done (repository, dataset audit, plot-to-image manifest, image features,
-ML dataset and frozen leave-one-location-out split, baseline models and error analysis).
-Next: **M6**, the Streamlit demo. See [docs/decisions.md](docs/decisions.md) for the
+Milestones **M0–M6** done (repository, dataset audit, plot-to-image manifest, image features,
+ML dataset and frozen leave-one-location-out split, baseline models and error analysis, offline
+Streamlit demo). Next: **M7**, rehearsing and hardening the demo. To run the demo, follow
+[docs/demo_runbook.md](docs/demo_runbook.md); see [docs/decisions.md](docs/decisions.md) for the
 decision log.

@@ -1,15 +1,12 @@
 """The demo always uses the model that held the plot's site out, and keeps yields apart."""
 
-import json
 import shutil
 
 import joblib
 import numpy as np
 import pandas as pd
 import pytest
-import sklearn
 from sklearn.dummy import DummyRegressor
-from sklearn.linear_model import LinearRegression
 
 from agrifusion.app.bundle import (
     DemoBundle,
@@ -17,39 +14,8 @@ from agrifusion.app.bundle import (
     enlarge,
     render_satellite,
     render_uav,
-    write_manifest,
 )
 from agrifusion.imagery.readers import PlotImage
-
-SITES = ("A", "B")
-
-
-@pytest.fixture
-def root(tmp_path):
-    """Two sites of four plots. The model that held out A adds 1000, the other adds 2000."""
-    rows = [
-        {"plot_id": f"{loc}-e-{i}-1", "location": loc, "experiment_norm": "e", "range": i,
-         "row": 1, "f": float(i)}
-        for loc in SITES for i in range(4)
-    ]  # fmt: skip
-    df = pd.DataFrame(rows)
-    df[["plot_id", "location", "experiment_norm", "range", "row"]].iloc[::-1].to_parquet(
-        tmp_path / "plots.parquet"
-    )
-    df[["plot_id", "location", "f"]].to_parquet(tmp_path / "features.parquet")
-    df.assign(yield_measured=-df["f"])[["plot_id", "location", "yield_measured"]].to_parquet(
-        tmp_path / "ground_truth.parquet"
-    )
-    (tmp_path / "models").mkdir()
-    folds = {}
-    for k, loc in enumerate(SITES):
-        model = LinearRegression().fit([[0.0], [1.0]], [1000.0 * (k + 1), 1000.0 * (k + 1) + 1])
-        joblib.dump(model, tmp_path / "models" / f"fold_{k}.joblib")
-        folds[str(k)] = {"test_location": loc, "file": f"fold_{k}.joblib"}
-    info = {"features": ["f"], "folds": folds, "versions": {"scikit-learn": sklearn.__version__}}
-    (tmp_path / "models" / "model_info.json").write_text(json.dumps(info), encoding="utf-8")
-    write_manifest(tmp_path, {"cutoff": "mid"})
-    return tmp_path
 
 
 def test_predicts_with_the_model_that_never_saw_the_site(root):
@@ -83,6 +49,11 @@ def test_prediction_never_reads_measured_yields(root, monkeypatch):
     with pytest.raises(AssertionError, match="measured yields"):
         bundle.reveal("A-e-1-1")
     assert not [c for c in bundle.plots if "yield" in c.lower()]
+
+
+def test_site_table_for_the_reveal_pairs_the_right_plots(root):
+    site = DemoBundle(root).reveal_site("A")
+    assert site.loc["A-e-2-1"].to_dict() == {"y_pred": pytest.approx(1002), "y_true": -2.0}
 
 
 def test_site_without_a_held_out_model_is_refused(root):
